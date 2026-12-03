@@ -1,7 +1,7 @@
 # CirriusImpact Koha Plugin — Supported Notice Types
 
-**Document date:** November 2, 2026  
-**Plugin release:** CirriusImpact **v1.3.13**  
+**Document date:** December 2, 2026  
+**Plugin release:** CirriusImpact **v1.3.14**  
 **Releases:** https://github.com/netechsys/koha-plugin-cirriusimpact/releases  
 **Integration:** SMS (`commType=T`) and voice (`commType=V`) via CSV export + SFTP; Koha status lifecycle (`pending` → `transmitted` → `sent` / `failed` / `pending`)
 
@@ -86,7 +86,7 @@ Each CSV row also carries **`notificationLevel`** (`1`–`6`) for escalation wit
 
 **Plugin behavior (v1.2.2):** Multi-item PREDUE exports match `itemsID` / `title` to each row’s `messageText`.
 
-**Templates (v1.3.5):** PREDUEDGST / DUEDGST loop over Koha’s `checkouts` object, so every item and due date is listed.
+**Templates (v1.3.14):** PREDUEDGST / DUEDGST loop over Koha’s `checkouts` object. The sentence names two titles and due dates, then says how many more. The export still lists every item.
 
 ---
 
@@ -134,7 +134,7 @@ Koha builds multi-item notices in two ways (see Springshare’s [incremental vs 
 | All at once (cron) | PREDUEDGST, DUEDGST, AUTO_RENEWALS_DGST | `[% FOREACH c IN checkouts %]…[% END %]` |
 | All at once (cron) | ODUE, ODUE2, ODUE3 | `[% FOREACH o IN overdues %]…[% END %]` |
 
-The plugin resolves the ids and sends **one** SMS/call listing every title (and due / pickup-by dates); the CSV row carries `; `-joined `itemsID` / `title`. Plugin upgrade rewrites untouched canned templates automatically and lists locally edited ones on Configure. Details: `RELEASE_NOTES_v1.3.5.md`.
+The plugin resolves the ids and sends **one** SMS/call. From v1.3.14 the patron sentence names two titles and then says how many more (`and N more`, Spanish `y N mas`, French `et N de plus`). The CSV row still carries every item (`itemsID` / `title` joined with `; `). `AUTO_RENEWALS_DGST` includes a last successful renewal (`auto_renew_final`, `auto_unseen_final`) and leaves out items that failed to renew. Plugin upgrade rewrites untouched canned templates and lists locally edited ones on Configure. Details: `RELEASE_NOTES_v1.3.14.md`.
 
 ## Notice dates (v1.3.6)
 
@@ -182,18 +182,18 @@ Please confirm:
 
 ---
 
-## Reference files (v1.3.13)
+## Reference files (v1.3.14)
 
 | File | Role |
 |------|------|
 | `notification_mapping.yml` | Koha letter code → CirriusImpact type/level |
 | `CirriusImpact.pm` → `before_send_messages` | Notice selection and CSV export |
 | `NOTIFICATION_TYPES.md` | In-plugin documentation of mappings |
-| `RELEASE_NOTES_v1.3.13.md` | Current production release notes |
+| `RELEASE_NOTES_v1.3.14.md` | Current production release notes |
 | `RELEASE_NOTES_v1.3.6.md` | Notice dates |
 | `RELEASE_NOTES_v1.3.5.md` | Multi-item notices |
 | `TEMPLATE_I18N.md` | Template shapes (incremental vs all-at-once) and installer |
 
 ---
 
-**Install package:** `koha-plugin-cirriusimpact-v1.3.13.kpz` from [GitHub releases](https://github.com/netechsys/koha-plugin-cirriusimpact/releases)
+**Install package:** `koha-plugin-cirriusimpact-v1.3.14.kpz` from [GitHub releases](https://github.com/netechsys/koha-plugin-cirriusimpact/releases/tag/v1.3.14) or [GitLab releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases/v1.3.14)

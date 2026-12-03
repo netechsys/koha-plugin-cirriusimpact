@@ -53,7 +53,7 @@ use YAML::XS qw(Load);
 
 # Keep purely numeric segments: Koha's plugin version compare splits on
 # [.+:~-] and int()s each part, so suffixes like "-dev" emit warnings.
-our $VERSION = "1.3.13";
+our $VERSION = "1.3.14";
 our $MINIMUM_VERSION = "24.05";
 
 our $metadata = {
@@ -1805,7 +1805,7 @@ sub _generate_csv_output {
                 } else {
                     # Fallback to hardcoded format matching template structure
                     if ($count > 1) {
-                        my $title_list = join('; ', @titles);
+                        my $title_list = _ci_notice_titles( \@titles, '; ' );
                         $digest_mt->{sms}->{text} = sprintf(
                             "%s: You have %d holds ready for pickup: %s. Pickup by %s.",
                             $branchname || 'Library',
@@ -1858,7 +1858,7 @@ sub _generate_csv_output {
                     FALLBACK_CALL:
                     # Fallback to hardcoded format matching template structure
                     if ($count > 1) {
-                        my $title_list = join(', ', @titles);
+                        my $title_list = _ci_notice_titles( \@titles, ', ' );
                         # Match template format: "Hello [name]. You have [count] holds ready for pickup: [titles] at [branch]. Please pickup by [date]. Call [phone]."
                         $digest_mt->{call}->{script} = sprintf(
                             "Hello %s. You have %d holds ready for pickup: %s at %s. Please pickup by %s. Call %s.",
@@ -1883,7 +1883,7 @@ sub _generate_csv_output {
             } elsif ($digest_msg->{library} && ref($digest_msg->{library}) eq 'HASH' && $count > 1) {
                 # If call section missing but library data available, create it
                 my $library = $digest_msg->{library};
-                my $title_list = join(', ', @titles);
+                my $title_list = _ci_notice_titles( \@titles, ', ' );
                 $digest_mt->{call} = {
                     patronFirstName => $digest_msg->{patron}->{firstname} || 'Patron',
                     branchname      => $library->{name} || $library->{branchname} || 'Library',
@@ -3324,13 +3324,32 @@ sub _ci_item_summary {
         my $shown = $self->_ci_display_date( $it->{date} );
         push @dates, $shown if length $shown && !$seen_date{$shown}++;
     }
+    my @shown = @titles > 2 ? @titles[ 0, 1 ] : @titles;
+    my $extra = @titles - @shown;
     return {
-        count        => scalar(@$items),
-        titles       => join( '; ', @titles ),
-        titles_comma => join( ', ', @titles ),
-        due          => join( ', ', @dates ),
-        items        => $items,
+        count            => scalar(@$items),
+        titles           => join( '; ', @titles ),
+        titles_comma     => join( ', ', @titles ),
+        titles_2         => join( '; ', @shown ),
+        titles_2_comma   => join( ', ', @shown ),
+        more_en          => $extra ? " and $extra more" : '',
+        more_es          => $extra ? " y $extra mas"    : '',
+        more_fr          => $extra ? " et $extra de plus" : '',
+        due              => join( ', ', @dates ),
+        items            => $items,
     };
+}
+
+# Patron-facing title list: two titles, then a count of the rest.
+sub _ci_notice_titles {
+    my ( $titles, $sep ) = @_;
+    my @t = grep { defined && length } @{ $titles || [] };
+    return '' unless @t;
+    my @shown = @t > 2 ? @t[ 0, 1 ] : @t;
+    my $text = join( $sep, @shown );
+    my $extra = @t - @shown;
+    $text .= " and $extra more" if $extra;
+    return $text;
 }
 
 # Copy the resolved item list onto every transport section (before legacy backfills).

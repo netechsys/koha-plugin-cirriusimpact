@@ -66,7 +66,7 @@ my $level = $result->{level}; # Returns 2
 
 ## Multi-item notices (v1.3.5)
 
-CHECKOUT, CHECKIN, RENEWAL and HOLDDGST are built incrementally by Koha; PREDUEDGST, DUEDGST, AUTO_RENEWALS_DGST and ODUE/ODUE2/ODUE3 are rendered all at once. Either way the plugin sends **one** SMS/call per notice listing every item and exports one CSV row (`itemsID` / `title` joined with `; `); `notificationType` / `notificationLevel` come from the letter code as above. Template shapes: [TEMPLATE_I18N.md](TEMPLATE_I18N.md#multi-item-notices-v135).
+CHECKOUT, CHECKIN, RENEWAL and HOLDDGST are built incrementally by Koha; PREDUEDGST, DUEDGST, AUTO_RENEWALS_DGST and ODUE/ODUE2/ODUE3 are rendered all at once. Either way the plugin sends **one** SMS/call per notice and exports one CSV row (`itemsID` / `title` joined with `; `). From v1.3.14 the digest sentence names two titles and then says how many more. `notificationType` / `notificationLevel` come from the letter code as above. Template shapes: [TEMPLATE_I18N.md](TEMPLATE_I18N.md#multi-item-notices-v135).
 
 ## Notice dates (v1.3.6)
 

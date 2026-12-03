@@ -1,6 +1,6 @@
 # CirriusImpact Koha Plugin
 
-Version: **1.3.13**
+Version: **1.3.14**
 
 Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export over SFTP).
 
@@ -12,6 +12,7 @@ Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export 
 - [NOTIFICATION_TYPES.md](NOTIFICATION_TYPES.md) — supported notice types
 - [BYWATER_SUPPORTED_NOTICES.md](BYWATER_SUPPORTED_NOTICES.md) — ByWater-oriented notice list
 - [CHANGELOG.md](CHANGELOG.md) — history
+- [RELEASE_NOTES_v1.3.14.md](RELEASE_NOTES_v1.3.14.md) — digest notices name two titles
 - [RELEASE_NOTES_v1.3.13.md](RELEASE_NOTES_v1.3.13.md) — consortia CI templates or Library Existing
 - [RELEASE_NOTES_v1.3.12.md](RELEASE_NOTES_v1.3.12.md) — CI templates selected by default
 - [RELEASE_NOTES_v1.3.11.md](RELEASE_NOTES_v1.3.11.md) — auto-renewal digest lists only renewed items
@@ -24,7 +25,7 @@ Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export 
 ## Features (summary)
 
 - CSV export for CirriusImpact (SMS / voice; `messageText` on by default)
-- Multi-item notices: incremental CHECKOUT / CHECKIN / RENEWAL / HOLDDGST and all-at-once PREDUEDGST / DUEDGST / AUTO_RENEWALS_DGST / ODUE* send one message listing every item; plugin upgrade migrates untouched canned templates
+- Multi-item notices: incremental CHECKOUT / CHECKIN / RENEWAL / HOLDDGST and all-at-once PREDUEDGST / DUEDGST / AUTO_RENEWALS_DGST / ODUE* send one message; digests name two titles and then say how many more; plugin upgrade migrates untouched canned templates
 - Notice dates follow Koha's `dateformat` preference (US `MM/DD/YYYY`, metric `DD/MM/YYYY`, …) on every notice; voice speaks the month name
 - Configure: **Claim** install token, Connection (SFTP), **Branch services** matrix (SMS / CIXL / Outbound), Type 1 & Type 2 consortia
 - Features: skip ODUE voice when SMS/email exists; include `messageText` in CSV

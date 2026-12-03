@@ -4,7 +4,7 @@
 
 **International Support:** This plugin works with phone numbers in any format - US (+1), UK (+44), Australia (+61), or regional formats. The SMS::Send driver accepts international and local number formats.
 
-Download the latest released KPZ from [GitLab Releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases) (or from CirriusImpact directly). Current stable: **v1.3.13**.
+Download the latest released KPZ from [GitLab Releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases) (or from CirriusImpact directly). Current stable: **v1.3.14**.
 
 ## Installation (10 minutes)
 
@@ -12,7 +12,7 @@ Download the latest released KPZ from [GitLab Releases](https://smsgit2.cgsis.co
 
 1. Download `koha-plugin-cirriusimpact-v{VERSION}.kpz` from [GitLab Releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases)
 2. Go to **More > Administration > Plugins > Upload Plugin**
-3. Select the KPZ file (e.g. `koha-plugin-cirriusimpact-v1.3.13.kpz`)
+3. Select the KPZ file (e.g. `koha-plugin-cirriusimpact-v1.3.14.kpz`)
 4. Click **Upload** and wait for installation to complete
 
 **Note:** The SMS::Send drivers are **automatically included** in the KPZ and extracted during installation — **no manual installation required.**
@@ -256,11 +256,11 @@ call:
 ---
 ```
 
-**Incremental vs all-at-once:** CHECKOUT, CHECKIN, RENEWAL and HOLDDGST are built incrementally by Koha (header / `----` body / `----` footer, one body per event); PREDUEDGST, DUEDGST, AUTO_RENEWALS_DGST and ODUE* are rendered all at once and must loop over `checkouts` / `overdues`. The plugin fills `{{ ci.titles }}` (SMS, `; `-separated), `{{ ci.titles_comma }}` (voice), and `{{ ci.due }}` from the collected ids and exports one CSV row with `; `-joined `itemsID` / `title`. See [RELEASE_NOTES_v1.3.5.md](RELEASE_NOTES_v1.3.5.md).
+**Incremental vs all-at-once:** CHECKOUT, CHECKIN, RENEWAL and HOLDDGST are built incrementally by Koha (header / `----` body / `----` footer, one body per event); PREDUEDGST, DUEDGST, AUTO_RENEWALS_DGST and ODUE* are rendered all at once and must loop over `checkouts` / `overdues`. Checkout, check-in, and renewal fill `{{ ci.titles }}` (SMS) and `{{ ci.titles_comma }}` (voice). Digest sentences name two titles and then say how many more. The export is one CSV row with `; `-joined `itemsID` / `title`. See [RELEASE_NOTES_v1.3.14.md](RELEASE_NOTES_v1.3.14.md).
 
 #### HOLDDGST (Hold Digest) Notice Examples
 
-Koha builds HOLDDGST **incrementally**: each hold filled while the notice is pending appends the `----` body (one `- reserve_id`). The plugin sends one message listing every title.
+Koha builds HOLDDGST **incrementally**: each hold filled while the notice is pending appends the `----` body (one `- reserve_id`). The plugin sends one message that names two titles and then says how many more.
 
 **SMS Transport:**
 ```yaml
@@ -268,7 +268,7 @@ Koha builds HOLDDGST **incrementally**: each hold filled while the notice is pen
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 sms:
-  text: "[% branch.branchcode %]: Ready for pickup: {{ ci.titles }}. Pickup by {{ ci.due }}."
+  text: "[% branch.branchcode %]: Ready for pickup: {{ ci.titles_2 }}{{ ci.more_en }}. Pickup by {{ ci.due }}."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -282,7 +282,7 @@ holds:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. The following items are ready for pickup: {{ ci.titles_comma }}. Pickup by {{ ci.due }}. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. The following items are ready for pickup: {{ ci.titles_2_comma }}{{ ci.more_en }}. Pickup by {{ ci.due }}. Call [% branch.branchphone %]."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -388,7 +388,7 @@ checkouts:
 
 #### PREDUEDGST (Due Soon Digest) Notice Examples
 
-Koha renders PREDUEDGST **all at once** (`advance_notices.pl`) and passes every item as `checkouts`; loop over it for titles and due dates.
+Koha renders PREDUEDGST **all at once** (`advance_notices.pl`) and passes every item as `checkouts`. The notice names two titles and their due dates, then says how many more.
 
 **SMS Transport:**
 ```yaml
@@ -466,16 +466,16 @@ call:
 
 #### AUTO_RENEWALS_DGST (Auto-renewal Digest) Notice Examples
 
-Koha renders AUTO_RENEWALS_DGST **all at once** (`automatic_renewals.pl`). `auto_renew_error` is set when an item could not be renewed. The notice lists only the items that renewed.
+Koha renders AUTO_RENEWALS_DGST **all at once** (`automatic_renewals.pl`). The notice lists items that were renewed, including a last renewal (`auto_renew_final` or `auto_unseen_final`). It names two titles, then says how many more.
 
 **SMS Transport:**
 ```yaml
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 sms:
-  text: "[% sep = '' %][% branch.branchcode %]: Auto-renewal: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Call [% branch.branchphone %]."
+  text: "[% n = 0 %][% branch.branchcode %]: Auto-renewal: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Call [% branch.branchphone %]."
 ---
 ```
 
@@ -484,9 +484,9 @@ sms:
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 call:
-  script: "[% sep = '' %]Hello [% borrower.firstname %]. This is [% branch.branchname %]. Auto-renewal update: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Call [% branch.branchphone %]."
+  script: "[% n = 0 %]Hello [% borrower.firstname %]. This is [% branch.branchname %]. Auto-renewal update: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Call [% branch.branchphone %]."
 ---
 ```
 

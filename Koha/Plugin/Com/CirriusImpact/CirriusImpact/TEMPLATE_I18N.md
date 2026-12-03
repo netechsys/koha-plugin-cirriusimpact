@@ -70,6 +70,10 @@ Koha builds some notices incrementally and others all at once; templates must ma
 
 Do not put anything but the id line between the `----` markers: Koha repeats that part once per event.
 
+### Digest length (v1.3.14)
+
+PREDUEDGST, DUEDGST, AUTO_RENEWALS_DGST, ODUE, ODUE2, ODUE3, and HOLDDGST name two titles in the SMS or phone sentence, then add how many more (`and N more` / `y N mas` / `et N de plus`). The `checkouts:` id list still includes every item, and the CSV export does too. `AUTO_RENEWALS_DGST` keeps `auto_renew_final` and `auto_unseen_final` (successful last renewals) and skips items that were not renewed. HOLDDGST uses `{{ ci.titles_2 }}` and `{{ ci.more_en }}` (or `_es` / `_fr`). Details: [RELEASE_NOTES_v1.3.14.md](RELEASE_NOTES_v1.3.14.md).
+
 ### Upgrading existing templates
 
 Uploading a newer KPZ rewrites untouched canned templates automatically; locally edited ones are listed on Configure. To preview or re-run:
