@@ -1,3 +1,11 @@
+## 1.3.14 - 2026-12-02
+
+### Digest notices name two titles
+- **FIXED:** AUTO_RENEWALS_DGST keeps items whose renewal succeeded with `auto_renew_final` or `auto_unseen_final`. Those are successful renewals. The export still lists every renewed item.
+- **CHANGED:** Digest notices (AUTO_RENEWALS_DGST, PREDUEDGST, DUEDGST, HOLDDGST, ODUE, ODUE2, ODUE3) name two titles and then say how many more, in English, Spanish, and French, SMS and phone.
+- **UNCHANGED:** A library that edited a notice keeps that wording and is listed for review.
+- **DOCS:** RELEASE_NOTES_v1.3.14.
+
 ## 1.3.13 - 2026-11-02
 
 ### Consortia can install CI templates or Library Existing

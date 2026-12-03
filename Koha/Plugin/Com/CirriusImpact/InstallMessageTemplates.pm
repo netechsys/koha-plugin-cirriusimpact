@@ -6,7 +6,7 @@ package Koha::Plugin::Com::CirriusImpact::InstallMessageTemplates;
 use strict;
 use warnings;
 
-our $VERSION = '1.3.13';
+our $VERSION = '1.3.14';
 
 my %DEFAULT_LANG_ALIASES = (
     default => 'en',
@@ -478,7 +478,7 @@ call:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 sms:
-  text: "[% branch.branchcode %]: Ready for pickup: {{ ci.titles }}. Pickup by {{ ci.due }}."
+  text: "[% branch.branchcode %]: Ready for pickup: {{ ci.titles_2 }}{{ ci.more_en }}. Pickup by {{ ci.due }}."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -490,7 +490,7 @@ holds:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 sms:
-  text: "[% branch.branchcode %]: Listo para retirar: {{ ci.titles }}. Retire antes del {{ ci.due }}."
+  text: "[% branch.branchcode %]: Listo para retirar: {{ ci.titles_2 }}{{ ci.more_es }}. Retire antes del {{ ci.due }}."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -502,7 +502,7 @@ holds:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 sms:
-  text: "[% branch.branchcode %]: Pret a retirer: {{ ci.titles }}. Retirer avant le {{ ci.due }}."
+  text: "[% branch.branchcode %]: Pret a retirer: {{ ci.titles_2 }}{{ ci.more_fr }}. Retirer avant le {{ ci.due }}."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -521,7 +521,7 @@ holds:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. The following items are ready for pickup: {{ ci.titles_comma }}. Pickup by {{ ci.due }}. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. The following items are ready for pickup: {{ ci.titles_2_comma }}{{ ci.more_en }}. Pickup by {{ ci.due }}. Call [% branch.branchphone %]."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -533,7 +533,7 @@ holds:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 call:
-  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Listo para retirar: {{ ci.titles_comma }}. Retire antes del {{ ci.due }}. Llame al [% branch.branchphone %]."
+  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Listo para retirar: {{ ci.titles_2_comma }}{{ ci.more_es }}. Retire antes del {{ ci.due }}. Llame al [% branch.branchphone %]."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -545,7 +545,7 @@ holds:
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 call:
-  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Pret a retirer: {{ ci.titles_comma }}. A retirer avant le {{ ci.due }}. Appelez le [% branch.branchphone %]."
+  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Pret a retirer: {{ ci.titles_2_comma }}{{ ci.more_fr }}. A retirer avant le {{ ci.due }}. Appelez le [% branch.branchphone %]."
 holds:
 ----
   - [% hold.reserve_id %]
@@ -737,7 +737,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Overdue: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Please return or renew. Call [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Overdue: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -746,7 +746,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Atraso: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Devuelva o renueve. Llame [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Atraso: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve. Llame [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -755,7 +755,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: En retard: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Retournez ou renouvelez. Appelez [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: En retard: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez. Appelez [% branch.branchphone %]."
 ---
 },
         },
@@ -771,7 +771,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. You have overdue items: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Please return or renew at your earliest convenience. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. You have overdue items: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew at your earliest convenience. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -780,7 +780,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Tiene articulos atrasados: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Devuelva o renueve. Llame al [% branch.branchphone %]."
+  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Tiene articulos atrasados: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve. Llame al [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -789,7 +789,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Documents en retard: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Retournez ou renouvelez. Appelez le [% branch.branchphone %]."
+  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Documents en retard: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez. Appelez le [% branch.branchphone %]."
 ---
 },
         },
@@ -805,7 +805,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Second notice - Overdue: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Please return or renew. Call [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Second notice - Overdue: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -814,7 +814,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: 2do aviso - Atraso: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Devuelva o renueve ya. Llame [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: 2do aviso - Atraso: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve ya. Llame [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -823,7 +823,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: 2e avis - En retard: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Retournez ou renouvelez maintenant. Appelez [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: 2e avis - En retard: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez maintenant. Appelez [% branch.branchphone %]."
 ---
 },
         },
@@ -839,7 +839,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. You have seriously overdue items: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Please return at your earliest convenience to avoid any additional fines. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. You have seriously overdue items: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return at your earliest convenience to avoid any additional fines. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -848,7 +848,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Segundo aviso. Articulos atrasados: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Devuelva o renueve ya. Llame al [% branch.branchphone %]."
+  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Segundo aviso. Articulos atrasados: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve ya. Llame al [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -857,7 +857,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Deuxieme avis. Documents en retard: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Retournez ou renouvelez maintenant. Appelez le [% branch.branchphone %]."
+  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Deuxieme avis. Documents en retard: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez maintenant. Appelez le [% branch.branchphone %]."
 ---
 },
         },
@@ -873,7 +873,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Final notice - Overdue: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Please return to avoid additional charges. Call [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Final notice - Overdue: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return to avoid additional charges. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -882,7 +882,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Aviso final - Atraso: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Devuelva o renueve ya para evitar cargos. Llame [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Aviso final - Atraso: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve ya para evitar cargos. Llame [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -891,7 +891,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Avis final - En retard: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Retournez ou renouvelez maintenant pour eviter des frais. Appelez [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Avis final - En retard: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %]; [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez maintenant pour eviter des frais. Appelez [% branch.branchphone %]."
 ---
 },
         },
@@ -907,7 +907,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. This is the final overdue notice for: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Please return or renew at your earliest convenience to avoid any additional charges. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. This is the final overdue notice for: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew at your earliest convenience to avoid any additional charges. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -916,7 +916,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Aviso final. Articulos atrasados: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Devuelva o renueve ya para evitar cargos. Llame al [% branch.branchphone %]."
+  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Aviso final. Articulos atrasados: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve ya para evitar cargos. Llame al [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -925,7 +925,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH o IN overdues %][% o.issue_id %],[% END %]"
 call:
-  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Avis final. Documents en retard: [% FOREACH o IN overdues %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Retournez ou renouvelez maintenant pour eviter des frais. Appelez le [% branch.branchphone %]."
+  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Avis final. Documents en retard: [% n = 0 %][% FOREACH o IN overdues %][% IF n < 2 %][% IF n %], [% END %][% o.item.biblio.title | remove('[ /:;,.]+$') %] ([% o.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez maintenant pour eviter des frais. Appelez le [% branch.branchphone %]."
 ---
 },
         },
@@ -1003,7 +1003,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Reminder - due soon: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Please return or renew. Call [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Reminder - due soon: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %]; [% END %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew.  Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -1012,7 +1012,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Recordatorio - vencen pronto: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Devuelva o renueve. Llame [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Recordatorio - vencen pronto: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %]; [% END %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve.  Llame [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -1021,7 +1021,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Rappel - echeance proche: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% UNLESS loop.last %]; [% END %][% END %]. Retournez ou renouvelez. Appelez [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Rappel - echeance proche: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %]; [% END %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez.  Appelez [% branch.branchphone %]."
 ---
 },
         },
@@ -1037,7 +1037,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. This is a reminder that the following items are due soon: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Please return or renew. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. This is a reminder that the following items are due soon: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %], [% END %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew.  Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -1046,7 +1046,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 call:
-  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Recordatorio - vencen pronto: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Devuelva o renueve. Llame al [% branch.branchphone %]."
+  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Recordatorio - vencen pronto: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %], [% END %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve.  Llame al [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -1055,7 +1055,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 call:
-  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Rappel - echeance proche: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% UNLESS loop.last %], [% END %][% END %]. Retournez ou renouvelez. Appelez le [% branch.branchphone %]."
+  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Rappel - echeance proche: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %], [% END %][% c.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez.  Appelez le [% branch.branchphone %]."
 ---
 },
         },
@@ -1102,7 +1102,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Due today: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %][% UNLESS loop.last %]; [% END %][% END %]. Please return or renew. Call [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Due today: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %]; [% END %][% c.title | remove('[ /:;,.]+$') %][% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew.  Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -1111,7 +1111,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Vencen hoy: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %][% UNLESS loop.last %]; [% END %][% END %]. Devuelva o renueve. Llame [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Vencen hoy: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %]; [% END %][% c.title | remove('[ /:;,.]+$') %][% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve.  Llame [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -1120,7 +1120,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 sms:
-  text: "[% branch.branchcode %]: Echeance aujourd'hui: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %][% UNLESS loop.last %]; [% END %][% END %]. Retournez ou renouvelez. Appelez [% branch.branchphone %]."
+  text: "[% branch.branchcode %]: Echeance aujourd'hui: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %]; [% END %][% c.title | remove('[ /:;,.]+$') %][% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez.  Appelez [% branch.branchphone %]."
 ---
 },
         },
@@ -1167,7 +1167,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 call:
-  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. The following items are due today: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %][% UNLESS loop.last %], [% END %][% END %]. Please return or renew. Call [% branch.branchphone %]."
+  script: "Hello [% borrower.firstname %]. This is [% branch.branchname %]. The following items are due today: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %], [% END %][% c.title | remove('[ /:;,.]+$') %][% END %][% n = n + 1 %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Please return or renew.  Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
@@ -1176,7 +1176,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 call:
-  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Vencen hoy: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %][% UNLESS loop.last %], [% END %][% END %]. Devuelva o renueve. Llame al [% branch.branchphone %]."
+  script: "Hola [% borrower.firstname %]. [% branch.branchname %]. Vencen hoy: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %], [% END %][% c.title | remove('[ /:;,.]+$') %][% END %][% n = n + 1 %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Devuelva o renueve.  Llame al [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
@@ -1185,7 +1185,7 @@ CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
 checkouts: "[% FOREACH c IN checkouts %][% c.issue_id %],[% END %]"
 call:
-  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Echeance aujourd'hui: [% FOREACH c IN checkouts %][% c.title | remove('[ /:;,.]+$') %][% UNLESS loop.last %], [% END %][% END %]. Retournez ou renouvelez. Appelez le [% branch.branchphone %]."
+  script: "Bonjour [% borrower.firstname %]. [% branch.branchname %]. Echeance aujourd'hui: [% n = 0 %][% FOREACH c IN checkouts %][% IF n < 2 %][% IF n %], [% END %][% c.title | remove('[ /:;,.]+$') %][% END %][% n = n + 1 %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Retournez ou renouvelez.  Appelez le [% branch.branchphone %]."
 ---
 },
         },
@@ -1567,27 +1567,27 @@ call:
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 sms:
-  text: "[% sep = '' %][% branch.branchcode %]: Auto-renewal: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Call [% branch.branchphone %]."
+  text: "[% n = 0 %][% branch.branchcode %]: Auto-renewal: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 sms:
-  text: "[% sep = '' %][% branch.branchcode %]: Renovacion automatica: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Llame [% branch.branchphone %]."
+  text: "[% n = 0 %][% branch.branchcode %]: Renovacion automatica: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Llame [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 sms:
-  text: "[% sep = '' %][% branch.branchcode %]: Renouvellement automatique: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Appelez [% branch.branchphone %]."
+  text: "[% n = 0 %][% branch.branchcode %]: Renouvellement automatique: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %]; [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Appelez [% branch.branchphone %]."
 ---
 },
         },
@@ -1601,27 +1601,27 @@ sms:
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 call:
-  script: "[% sep = '' %]Hello [% borrower.firstname %]. This is [% branch.branchname %]. Auto-renewal update: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Call [% branch.branchphone %]."
+  script: "[% n = 0 %]Hello [% borrower.firstname %]. This is [% branch.branchname %]. Auto-renewal update: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] and [% n - 2 %] more[% END %]. Call [% branch.branchphone %]."
 ---
 },
         'es-ES' => q{
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 call:
-  script: "[% sep = '' %]Hola [% borrower.firstname %]. [% branch.branchname %]. Renovacion automatica: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Llame al [% branch.branchphone %]."
+  script: "[% n = 0 %]Hola [% borrower.firstname %]. [% branch.branchname %]. Renovacion automatica: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] y [% n - 2 %] mas[% END %]. Llame al [% branch.branchphone %]."
 ---
 },
         'fr-CA' => q{
 ---
 CirriusImpact: yes
 patron: [% borrower.borrowernumber %]
-checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
+checkouts: "[% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF idsep %],[% END %][% c.issue_id %][% idsep = 1 %][% END %][% END %]"
 call:
-  script: "[% sep = '' %]Bonjour [% borrower.firstname %]. [% branch.branchname %]. Renouvellement automatique: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error %][% IF sep %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% sep = 1 %][% END %][% END %]. Appelez le [% branch.branchphone %]."
+  script: "[% n = 0 %]Bonjour [% borrower.firstname %]. [% branch.branchname %]. Renouvellement automatique: [% FOREACH c IN checkouts %][% IF !c.auto_renew_error || c.auto_renew_error == 'auto_renew_final' || c.auto_renew_error == 'auto_unseen_final' %][% IF n < 2 %][% IF n %], [% END %][% c.item.biblio.title | remove('[ /:;,.]+$') %] ([% c.date_due | $KohaDates %])[% END %][% n = n + 1 %][% END %][% END %][% IF n > 2 %] et [% n - 2 %] de plus[% END %]. Appelez le [% branch.branchphone %]."
 ---
 },
         },
@@ -2350,6 +2350,13 @@ my %LEGACY_TEMPLATE_DIGESTS = (
         'b448382bd553b00b8684457e5f72c04ac01e5762' => 'phone:es-ES',
         'b7d30add5e89611d2d8da535c4defe23b525291c' => 'phone:fr-CA',
         '7e525b51778f59075a79eff524858fb7d39da68e' => 'phone:fr-CA',
+        # v1.3.13 listed every renewed title and skipped final renewals
+        'a28402dfee4c1a4248d52502115cbf450fcc5def' => 'sms:en',
+        'de4a38d28b9a4f7c2b910ea32676a1e6722e71f3' => 'sms:es-ES',
+        'f4502267856572f13c3f1afda3f1d47d38f0e936' => 'sms:fr-CA',
+        '952d046f0826f041c974cda804181f56bb38a597' => 'phone:en',
+        'afda646ebb885423bd8bbfe2f948f75a00421382' => 'phone:es-ES',
+        'f84b454cf4efde089d673fb5f1b713a2ed88c89a' => 'phone:fr-CA',
     },
     CHECKIN => {
         '22c133b5f7634fefdddc2509dd82e8a7bb104e35' => 'sms:fr-CA',
@@ -2378,6 +2385,12 @@ my %LEGACY_TEMPLATE_DIGESTS = (
         'b85322ae17bfb86b7a36aff9095f59499c66729b' => 'sms:es-ES',
         'cf7e531fee4d773022d77c45112c98a98fedb5bf' => 'sms:en',
         'd808f7bf3fe12d2fa2160dbdaf858f46440d286a' => 'phone:en',
+        '6db86df65ebf5d17fefb46548a5880651b7b0927' => 'sms:en',
+        '7c49b23065608ca4b6b42a9d290da9149da774a1' => 'sms:es-ES',
+        '0b876d84c678b6d749614f711bcf7e5ec4d48910' => 'sms:fr-CA',
+        'bd71b29b48a00cfa5e72a0aa2ec46f04b93d6cea' => 'phone:en',
+        '58e3835a4e854dc8826ce61e37f0c228cf8c208a' => 'phone:es-ES',
+        '85afc4f408e31cb5e19d888e2ed29a363e1cd778' => 'phone:fr-CA',
     },
     ODUE => {
         '0c88f20f58204c591aa078f850157eec39d1be74' => 'phone:en',
@@ -2387,6 +2400,12 @@ my %LEGACY_TEMPLATE_DIGESTS = (
         '95587b476caefa8adfeb8f4c17e63d3dd35ad952' => 'phone:fr-CA',
         'b306b036f1ac64c1279cce80873b208061bd4a53' => 'sms:fr-CA',
         'fd2cc5a8b33f104296d5abe6aee69141c5fdc10d' => 'phone:en',
+        '5987086d5fca058d9cbad9511f1473b3d3561691' => 'sms:en',
+        'e37a2726f6dfa738abd8567ee335e39d9975a4dd' => 'sms:es-ES',
+        '03d7299bf1ec07030096842216878d623b4b39e4' => 'sms:fr-CA',
+        'd31279d39eda7b101dbcd872f0f5364ba11d6605' => 'phone:en',
+        '0c7259021b358fa96a42992e2ff667e5a2c9f3d4' => 'phone:es-ES',
+        'c991e8c3f213ee7076a1efb2b81f5e755d6e545f' => 'phone:fr-CA',
     },
     ODUE2 => {
         '0fa460ee9bec63a931037df5d2754ad355493165' => 'sms:fr-CA',
@@ -2397,6 +2416,12 @@ my %LEGACY_TEMPLATE_DIGESTS = (
         '6e2d93ac33a9ada14c531c79e91a7a53c5385179' => 'phone:fr-CA',
         'c8fd97805b43cab520ce74effc90c691fd211f6b' => 'phone:en',
         'fb4de53424f58bb22ce42a1929c99c54385e4358' => 'sms:en',
+        '7886a1a37ebf8c78a009bee1d1b6a28704542038' => 'sms:en',
+        '134c30820067a00d301c946373ef0537f9a1c8fe' => 'sms:es-ES',
+        'ec49ab2b45974fcb018a34a3c219697025f5e02a' => 'sms:fr-CA',
+        'bcc486a01399a2dc13bb1bfbc61330d996d9683d' => 'phone:en',
+        'a7f048c640aac93c2aa1712e1e1e3ab10faaff20' => 'phone:es-ES',
+        '521e5f336ba95eed16bbb024d98abb00f3c402c7' => 'phone:fr-CA',
     },
     ODUE3 => {
         '17b0d2553523e48846e056501ab3105569cb32ac' => 'phone:es-ES',
@@ -2407,6 +2432,12 @@ my %LEGACY_TEMPLATE_DIGESTS = (
         '63f09d8a76b09313faea76bac77a35a09dd701a9' => 'phone:en',
         '99eabd4aa94e1d15d70410b989567dbc12d20322' => 'sms:en',
         'df8a54ba4b285fbe79459da1d6ad6b22bf55f885' => 'sms:fr-CA',
+        'dedaa280a78defecb55b711f750b8d7592075592' => 'sms:en',
+        '9346589f7829874d9eae352d83a2ebffa7661780' => 'sms:es-ES',
+        '7fb73da05ef64434a87df22b4654d82a8df56248' => 'sms:fr-CA',
+        '5efecc08943be2319accb27ed3d572162576435a' => 'phone:en',
+        '08f047b8341eb623eeeb067c23343b645e573672' => 'phone:es-ES',
+        '4ce51a23ec798a8b74919f99c605a0cba728fdcf' => 'phone:fr-CA',
     },
     PREDUEDGST => {
         '146385dbe7a588b6ebeeb7605cac3dd46999c8c8' => 'phone:en',
@@ -2417,6 +2448,20 @@ my %LEGACY_TEMPLATE_DIGESTS = (
         '7c724a03c61cca765b174207fbd2da97f53b23af' => 'phone:fr-CA',
         'a2e1dbcec1b8e28686592d09a2981ba6ab53a8ba' => 'sms:es-ES',
         'acd781ebbfda1d5ea4673ce47dd2bc6a9ff63009' => 'sms:en',
+        '40071ad904c29cbe2c501f08fbdf26f17396c445' => 'sms:en',
+        'bc0c9497380894fcbb3f4025b9dec6b56d56ebdb' => 'sms:es-ES',
+        '161fa3228068fb90b124be20c98dfaa64c673888' => 'sms:fr-CA',
+        '78b432d0d480737b0bbeffa2be130f879afb6e8e' => 'phone:en',
+        '11ea350eb1d26c8d6b6e563a148165820dc57725' => 'phone:es-ES',
+        '6da3d054b107a6180047373f70904ca51bdf6fe1' => 'phone:fr-CA',
+    },
+    DUEDGST => {
+        'bfae38b9fcd6e2018fcb90ee924a51fe75f34133' => 'sms:en',
+        'ab6c3ded492044bcddc2b35381677f4f222028d0' => 'sms:es-ES',
+        'c3bc0e20ea761e81084816269aff71c800f08244' => 'sms:fr-CA',
+        '6a10608151f396c60e378aef0e7c17e959e80292' => 'phone:en',
+        '48777886361539eefae50ecec416fd180da60691' => 'phone:es-ES',
+        '38d2f620a9750c8e114ea2de676f2ed5df6b815e' => 'phone:fr-CA',
     },
     RENEWAL => {
         '4f68db2e59a310d4b24d359f69f6ac1bf379441c' => 'phone:es-ES',
@@ -2575,8 +2620,11 @@ sub _fill_sample_tags {
     $s =~ s/\[%\s*borrower\.firstname\s*%\]/Patron/g;
     $s =~ s/\[%\s*borrower\.borrowernumber\s*%\]/13542/g;
     $s =~ s/\[%\s*biblio\.title\s*%\]/$one_title/g;
+    $s =~ s/\{\{\s*ci\.titles_2_comma\s*\}\}/The stolen queen, Kite Day/g;
     $s =~ s/\{\{\s*ci\.titles_comma\s*\}\}/The stolen queen, Kite Day/g;
+    $s =~ s/\{\{\s*ci\.titles_2\s*\}\}/$all_titles/g;
     $s =~ s/\{\{\s*ci\.titles\s*\}\}/$all_titles/g;
+    $s =~ s/\{\{\s*ci\.more_(?:en|es|fr)\s*\}\}//g;
     $s =~ s/\{\{\s*ci\.due\s*\}\}/10\/30\/2026/g;
     $s =~ s/\{\{\s*ci\.count\s*\}\}/2/g;
     $s =~ s/\[%\s*[^\]]+\|\s*\$KohaDates[^%]*%\]/10\/30\/2026/g;
@@ -2616,9 +2664,25 @@ sub _preview_send {
     }
 
     if ( $msg =~ /\{\{\s*ci\.titles/ ) {
+        my $note = $msg =~ /ci\.more_/
+            ? 'The notice names two titles. Any further items are counted, as in "and 6 more".'
+            : 'Both titles are in this one message.';
         return (
             _fill_sample_tags( $msg, 'The stolen queen', $both ),
-            'Both titles are in this one message.'
+            $note
+        );
+    }
+
+    if ( $msg =~ /\[%\s*n\s*<\s*2\s*%\]/ ) {
+        my $sep = $msg =~ /\[%\s*IF\s+n\s*%\],/ ? ', ' : '; ';
+        my $with_date = $msg =~ /date_due/ ? 1 : 0;
+        my @bits = map { $with_date ? "$_ (10/30/2026)" : $_ } ( 'The stolen queen', 'Kite Day' );
+        my $looped = join( $sep, @bits );
+        $msg =~ s/\[%\s*n\s*=\s*0\s*%\]//;
+        $msg =~ s/\[%\s*FOREACH\s+\w+\s+IN\s+\w+\s*%\].*\[%\s*IF\s+n\s*>\s*2\s*%\].*?\[%\s*END\s*%\]/$looped/s;
+        return (
+            _fill_sample_tags( $msg, 'The stolen queen', $both ),
+            'The notice names two titles. Any further items are counted, as in "and 6 more".'
         );
     }
 
