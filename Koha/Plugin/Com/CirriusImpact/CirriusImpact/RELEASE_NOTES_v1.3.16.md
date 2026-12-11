@@ -2,7 +2,6 @@
 
 **Release date:** 2026-12-11
 
-**GitLab:** https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases/v1.3.16
 **GitHub:** https://github.com/netechsys/koha-plugin-cirriusimpact/releases/tag/v1.3.16
 
 This release includes the configuration and callback hardening from 1.3.15. 1.3.15 was not published on its own.
