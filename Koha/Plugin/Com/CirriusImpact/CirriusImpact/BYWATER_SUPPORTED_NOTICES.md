@@ -1,7 +1,7 @@
 # CirriusImpact Koha Plugin — Supported Notice Types
 
-**Document date:** December 2, 2026  
-**Plugin release:** CirriusImpact **v1.3.14**  
+**Document date:** December 11, 2026  
+**Plugin release:** CirriusImpact **v1.3.16**  
 **Releases:** https://github.com/netechsys/koha-plugin-cirriusimpact/releases  
 **Integration:** SMS (`commType=T`) and voice (`commType=V`) via CSV export + SFTP; Koha status lifecycle (`pending` → `transmitted` → `sent` / `failed` / `pending`)
 
@@ -151,8 +151,8 @@ For each notice to reach CirriusImpact:
 | Koha template | Must include **`CirriusImpact: yes`** in notice content |
 | Transports | SMS and/or phone templates as configured in Koha |
 | CSV fields | Plugin populates `notificationType`, `notificationLevel`, `kohaNotificationType`, `messageText`, `TxnID` (message_queue id), patron/item fields |
-| Delivery | CSV uploaded via plugin SFTP to the CirriusImpact service |
-| Status API | CirriusImpact calls Koha REST `POST /api/v1/contrib/cirriusimpact/message/{id}/status` with `sent`, `failed`, or `pending` |
+| Delivery | CSV uploaded via plugin SFTP to the CirriusImpact service. From v1.3.16 the upload uses a pinned server host key. Install and upgrade store that key when it is empty, and create a client key when none is saved. The configure page shows the public key to install on the SFTP account. A saved password is still used. |
+| Status API | CirriusImpact calls Koha REST `POST /api/v1/contrib/cirriusimpact/message/{id}/status` with `sent`, `inprogress`, or `failed`. From v1.3.16 the Koha API user needs the Define notices permission (`tools` / `edit_notices`). A hold id in the callback has to match the whole number (`hold: 12` does not match `hold: 123`). |
 | ODUE phone suppression | Optional: skip voice ODUE when patron has SMS/email (plugin config) |
 
 ---
@@ -182,18 +182,19 @@ Please confirm:
 
 ---
 
-## Reference files (v1.3.14)
+## Reference files (v1.3.16)
 
 | File | Role |
 |------|------|
 | `notification_mapping.yml` | Koha letter code → CirriusImpact type/level |
 | `CirriusImpact.pm` → `before_send_messages` | Notice selection and CSV export |
 | `NOTIFICATION_TYPES.md` | In-plugin documentation of mappings |
-| `RELEASE_NOTES_v1.3.14.md` | Current production release notes |
+| `RELEASE_NOTES_v1.3.16.md` | Current production release notes |
+| `RELEASE_NOTES_v1.3.14.md` | Digest notices name two titles |
 | `RELEASE_NOTES_v1.3.6.md` | Notice dates |
 | `RELEASE_NOTES_v1.3.5.md` | Multi-item notices |
 | `TEMPLATE_I18N.md` | Template shapes (incremental vs all-at-once) and installer |
 
 ---
 
-**Install package:** `koha-plugin-cirriusimpact-v1.3.14.kpz` from [GitHub releases](https://github.com/netechsys/koha-plugin-cirriusimpact/releases/tag/v1.3.14) or [GitLab releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases/v1.3.14)
+**Install package:** `koha-plugin-cirriusimpact-v1.3.16.kpz` from [GitHub releases](https://github.com/netechsys/koha-plugin-cirriusimpact/releases/tag/v1.3.16) or [GitLab releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases/v1.3.16)

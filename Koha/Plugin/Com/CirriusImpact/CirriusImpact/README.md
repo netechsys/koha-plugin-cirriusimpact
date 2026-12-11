@@ -1,6 +1,6 @@
 # CirriusImpact Koha Plugin
 
-Version: **1.3.14**
+Version: **1.3.16**
 
 Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export over SFTP).
 
@@ -12,6 +12,7 @@ Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export 
 - [NOTIFICATION_TYPES.md](NOTIFICATION_TYPES.md) — supported notice types
 - [BYWATER_SUPPORTED_NOTICES.md](BYWATER_SUPPORTED_NOTICES.md) — ByWater-oriented notice list
 - [CHANGELOG.md](CHANGELOG.md) — history
+- [RELEASE_NOTES_v1.3.16.md](RELEASE_NOTES_v1.3.16.md) — pinned SFTP keys and notice-permission callbacks
 - [RELEASE_NOTES_v1.3.14.md](RELEASE_NOTES_v1.3.14.md) — digest notices name two titles
 - [RELEASE_NOTES_v1.3.13.md](RELEASE_NOTES_v1.3.13.md) — consortia CI templates or Library Existing
 - [RELEASE_NOTES_v1.3.12.md](RELEASE_NOTES_v1.3.12.md) — CI templates selected by default
@@ -29,7 +30,8 @@ Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export 
 - Notice dates follow Koha's `dateformat` preference (US `MM/DD/YYYY`, metric `DD/MM/YYYY`, …) on every notice; voice speaks the month name
 - Configure: **Claim** install token, Connection (SFTP), **Branch services** matrix (SMS / CIXL / Outbound), Type 1 & Type 2 consortia
 - Features: skip ODUE voice when SMS/email exists; include `messageText` in CSV
-- REST callbacks for notice status (`sent` / `inprogress` / `failed`)
+- REST callbacks for notice status (`sent` / `inprogress` / `failed`) require Define notices (`tools` / `edit_notices`)
+- SFTP uses a pinned server host key. Install and upgrade fetch a missing host key and create a missing client key. A saved password is still used.
 - CLI template installer (`install_message_templates.pl`) and **Configure → Install notice templates** — choose CI templates or Library Existing, then system default or consortia branches. Remove / revert uses the same choices. `--consortia-content=ci-templates` writes the canned notices on consortia branches.
 
 ## Support

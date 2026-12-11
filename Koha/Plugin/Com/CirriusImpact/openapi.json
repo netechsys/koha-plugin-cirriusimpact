@@ -2,6 +2,11 @@
   "/message/{message_id}/status": {
     "post": {
       "x-mojo-to": "Com::CirriusImpact::API#update_message_status",
+      "x-koha-authorization": {
+        "permissions": {
+          "tools": "edit_notices"
+        }
+      },
       "operationId": "updateCirriusImpactMessageStatus",
       "tags": ["messages"],
       "produces": ["application/json"],
@@ -72,6 +77,11 @@
   "/message/{message_id}/content": {
     "post": {
       "x-mojo-to": "Com::CirriusImpact::API#update_message_content",
+      "x-koha-authorization": {
+        "permissions": {
+          "tools": "edit_notices"
+        }
+      },
       "operationId": "updateCirriusImpactMessageContent",
       "tags": ["messages"],
       "produces": ["application/json"],
