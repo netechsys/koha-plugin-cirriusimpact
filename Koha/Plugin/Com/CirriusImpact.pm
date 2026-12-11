@@ -39,7 +39,7 @@ use Data::Dumper;
 use DateTime;
 use File::Path qw(make_path);
 use File::Slurp qw(write_file);
-use File::Temp qw(tempdir);
+use File::Temp qw(tempdir tempfile);
 use List::Util qw(any);
 use Scalar::Util qw(blessed);
 use Koha::Encryption;
@@ -53,14 +53,14 @@ use YAML::XS qw(Load);
 
 # Keep purely numeric segments: Koha's plugin version compare splits on
 # [.+:~-] and int()s each part, so suffixes like "-dev" emit warnings.
-our $VERSION = "1.3.14";
+our $VERSION = "1.3.16";
 our $MINIMUM_VERSION = "24.05";
 
 our $metadata = {
     name            => 'CI Management Services - CirriusImpact',
     author          => 'Terry Rossio',
     date_authored   => '2025-08-12',
-    date_updated    => '2026-10-15',
+    date_updated    => '2026-12-11',
     minimum_version => $MINIMUM_VERSION,
     maximum_version => undef,
     version         => $VERSION,
@@ -133,7 +133,14 @@ sub configure {
     my $claim_message;
     my $claim_error;
 
-    if ( $cgi->param('download_notice_review') ) {
+    my $mutating = $cgi->param('claim')
+      || $cgi->param('save')
+      || $cgi->param('install_templates')
+      || $cgi->param('remove_templates');
+    if ( $mutating && !$self->_ci_mutating_request_ok($cgi) ) {
+        $claim_error = 'The form was not accepted. Reload the configuration page and submit it again.';
+    }
+    elsif ( $cgi->param('download_notice_review') ) {
         $self->_ci_download_notice_review($cgi);
         return;
     }
@@ -181,11 +188,15 @@ sub configure {
         my $include_messagetext = scalar $cgi->param('include_messagetext');
         my $any_sms      = $self->_ci_any_branch_service( $branch_services, 'sms' );
         my $any_outbound = $self->_ci_any_branch_service( $branch_services, 'outbound' );
+        my $new_password = scalar $cgi->param('password');
         my %save = (
             host                               => scalar $cgi->param('host'),
             username                           => scalar $cgi->param('username'),
-            password                           => scalar $cgi->param('password'),
             archive_dir                        => scalar $cgi->param('archive_dir'),
+            archive_retention_days             => $self->_ci_archive_retention_days( scalar $cgi->param('archive_retention_days') ),
+            sftp_port                          => $self->_ci_sftp_port( scalar $cgi->param('sftp_port') ),
+            sftp_host_key                      => scalar $cgi->param('sftp_host_key'),
+            sftp_identity_file                 => scalar $cgi->param('sftp_identity_file'),
             skip_odue_if_other_if_sms_or_email => scalar $cgi->param('skip_odue_if_other_if_sms_or_email'),
             enable_phone                       => $any_outbound ? 1 : 0,
             enable_sms                         => $any_sms ? 1 : 0,
@@ -209,7 +220,21 @@ sub configure {
         if ( defined $member_services ) {
             $save{member_services} = $member_services;
         }
-        $self->store_data(\%save);
+        # Blank password keeps the stored secret. The field is not filled from the database.
+        if ( defined $new_password && $new_password ne '' ) {
+            $save{password} = $new_password;
+        }
+        my $stored = eval { $self->store_data(\%save); 1 };
+        unless ($stored) {
+            my $err = $@ // 'Settings could not be saved.';
+            $err =~ s/\s+at\s+\S+\s+line\s+\d+\.?\s*$//;
+            my $template = $self->get_template({ file => 'configure.tt' });
+            $template->param( $self->_ci_configure_template_params(
+                claim_error => $err,
+            ) );
+            $self->output_html($template->output());
+            return;
+        }
         my ( $sync_ok, $sync_msg ) = $self->_ci_sync_branches_to_portal(
             $enabled_branches, $branch_services, $branch_to_library, $member_services
         );
@@ -953,8 +978,13 @@ sub _ci_configure_template_params {
     my %params = (
         host                               => $self->retrieve_data('host'),
         username                           => $self->retrieve_data('username'),
-        password                           => $self->retrieve_data('password'),
+        password_set                       => ( length( $self->retrieve_data('password') // '' ) ? 1 : 0 ),
         archive_dir                        => $self->retrieve_data('archive_dir') || $default_archive_dir,
+        archive_retention_days             => $self->_ci_archive_retention_days( $self->retrieve_data('archive_retention_days') ),
+        sftp_port                          => $self->_ci_sftp_port( $self->retrieve_data('sftp_port') ),
+        sftp_host_key                      => $self->retrieve_data('sftp_host_key') // '',
+        sftp_identity_file                 => $self->retrieve_data('sftp_identity_file') // '',
+        sftp_public_key                    => $self->_ci_sftp_public_key,
         skip_odue_if_other_if_sms_or_email => $self->retrieve_data('skip_odue_if_other_if_sms_or_email'),
         enable_phone                       => $self->retrieve_data('enable_phone'),
         enable_sms                         => $self->retrieve_data('enable_sms'),
@@ -1039,14 +1069,18 @@ sub _ci_branch_enabled {
 
 sub install {
     my ($self, $args) = @_;
-    return $self->_ensure_message_status_values();
+    $self->_ensure_message_status_values();
+    $self->_ci_ensure_sftp_keys;
+    return 1;
 }
 
 sub upgrade {
     my ($self, $args) = @_;
     $self->_ci_ensure_branch_services_migrated;
     $self->_ci_upgrade_message_templates;
-    return $self->_ensure_message_status_values();
+    $self->_ensure_message_status_values();
+    $self->_ci_ensure_sftp_keys;
+    return 1;
 }
 
 # Rewrite untouched canned CirriusImpact notices to the current multi-item shape;
@@ -1177,7 +1211,9 @@ sub _encrypt_plugin_value {
         my $cipher = Koha::Encryption->new;
         return $cipher->encrypt_hex($str);
     } catch {
-        return $str;              # fallback to plain if encryption fails
+        my $err = $_;
+        die "CirriusImpact refused to store configuration in plaintext. "
+          . "Koha::Encryption failed (check <encryption_key> in koha-conf.xml): $err";
     };
 }
 
@@ -2058,6 +2094,277 @@ sub _generate_csv_output {
     return join("\n", @csv_lines) . "\n";
 }
 
+# POST + op=cud-* + a Koha CSRF token. GET cannot change configuration.
+sub _ci_mutating_request_ok {
+    my ( $self, $cgi ) = @_;
+    my $method = uc( $cgi->request_method // 'GET' );
+    my $op     = scalar $cgi->param('op') // '';
+    return 0 unless $method eq 'POST' && $op =~ /\Acud-/;
+    my $token      = scalar $cgi->param('csrf_token');
+    my $session_id = $cgi->cookie('CGISESSID');
+    return 0 unless defined $token && length $token && defined $session_id && length $session_id;
+    my $ok = eval {
+        require Koha::Token;
+        Koha::Token->new->check_csrf({
+            session_id => $session_id,
+            token      => $token,
+        });
+    };
+    return $ok ? 1 : 0;
+}
+
+sub _ci_archive_retention_days {
+    my ( $self, $value ) = @_;
+    return $value if defined $value && $value =~ /\A\d+\z/ && $value >= 1 && $value <= 365;
+    return 14;
+}
+
+sub _ci_sftp_port {
+    my ( $self, $value ) = @_;
+    return $value if defined $value && $value =~ /\A\d+\z/ && $value >= 1 && $value <= 65535;
+    return 222;
+}
+
+sub _ci_secure_directory {
+    my ( $self, $dir ) = @_;
+    return unless defined $dir && length $dir;
+    my $old = umask 0077;
+    if ( !-d $dir ) {
+        make_path( $dir, { mode => 0700, chmod => 0700 } )
+          or die "Failed to create directory $dir: $!";
+    }
+    chmod 0700, $dir;
+    umask $old;
+    return 1;
+}
+
+sub _ci_write_private_file {
+    my ( $self, $path, $data ) = @_;
+    my $old = umask 0077;
+    write_file( $path, $data );
+    chmod 0600, $path;
+    umask $old;
+    return 1;
+}
+
+# Delete this plugin's archive CSVs older than the retention window.
+sub _ci_prune_archive {
+    my ( $self, $dir, $log ) = @_;
+    return unless defined $dir && -d $dir;
+    my $days = $self->_ci_archive_retention_days( $self->retrieve_data('archive_retention_days') );
+    my $cutoff = time - ( $days * 86400 );
+    opendir my $dh, $dir or return;
+    while ( my $name = readdir $dh ) {
+        next unless $name =~ /\A\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-Notices-.+\.csv\z/;
+        my $path = "$dir/$name";
+        next unless -f $path;
+        my $mtime = (stat $path)[9];
+        next unless defined $mtime && $mtime < $cutoff;
+        if ( unlink $path ) {
+            $log->info("CI - pruned archive $path") if $log;
+        }
+    }
+    closedir $dh;
+    return;
+}
+
+# Fetch and store a missing host key, and create a client key when none is saved.
+# Existing values are left as they are. A failure here does not stop the upgrade.
+sub _ci_ensure_sftp_keys {
+    my ($self) = @_;
+    my $log = eval { Koha::Logger->get({ interface => 'plugin', category => 'CirriusImpact', prefix => 0 }) };
+    my $host = $self->retrieve_data('host') // '';
+    $host =~ s/\A\s+|\s+\z//g;
+    my $port = $self->_ci_sftp_port( $self->retrieve_data('sftp_port') );
+    my %save;
+
+    my $host_key = $self->retrieve_data('sftp_host_key') // '';
+    $host_key =~ s/\A\s+|\s+\z//g;
+    if ( !length $host_key && length $host ) {
+        my $fetched = eval { $self->_ci_fetch_host_key( $host, $port ) };
+        if ( defined $fetched && length $fetched ) {
+            $save{sftp_host_key} = $fetched;
+            $log->info("CI - stored SFTP host key for $host port $port") if $log;
+        }
+        else {
+            $log->warn("CI - could not fetch an SFTP host key for $host port $port") if $log;
+        }
+    }
+
+    my $identity = $self->retrieve_data('sftp_identity_file') // '';
+    $identity =~ s/\A\s+|\s+\z//g;
+    if ( !length $identity || !-r $identity ) {
+        my $dir = eval { $self->_ci_sftp_key_dir };
+        my $path = length $identity ? $identity : ( $dir ? "$dir/id_ed25519" : '' );
+        if ( length $path ) {
+            my $made = eval { $self->_ci_generate_identity($path) };
+            if ( $made && -r $made ) {
+                $save{sftp_identity_file} = $made;
+                $log->info("CI - stored SFTP private key at $made") if $log;
+            }
+            else {
+                $log->warn("CI - could not create an SFTP private key at $path") if $log;
+            }
+        }
+    }
+
+    $self->store_data(\%save) if %save;
+    return 1;
+}
+
+sub _ci_sftp_key_dir {
+    my ($self) = @_;
+    my $archive = $self->retrieve_data('archive_dir') // '';
+    $archive =~ s/\A\s+|\s+\z//g;
+    my $parent;
+    if ( length $archive ) {
+        $parent = dirname($archive);
+    }
+    else {
+        my $plugins = C4::Context->config('pluginsdir');
+        $plugins = $plugins->[0] if ref $plugins eq 'ARRAY';
+        $parent = dirname($plugins) if $plugins;
+    }
+    return unless $parent;
+    my $dir = "$parent/CirriusImpact_keys";
+    $self->_ci_secure_directory($dir);
+    return $dir;
+}
+
+sub _ci_generate_identity {
+    my ( $self, $path ) = @_;
+    return $path if defined $path && -r $path;
+    return unless defined $path && length $path;
+    $self->_ci_secure_directory( dirname($path) );
+    my $old = umask 0077;
+    system( 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', $path, '-C', 'cirriusimpact' );
+    umask $old;
+    return unless -r $path;
+    chmod 0600, $path;
+    chmod 0644, "$path.pub" if -f "$path.pub";
+    return $path;
+}
+
+sub _ci_sftp_public_key {
+    my ($self) = @_;
+    my $path = $self->retrieve_data('sftp_identity_file') // '';
+    $path =~ s/\A\s+|\s+\z//g;
+    return '' unless length $path && -r $path;
+    my $pub = "$path.pub";
+    if ( -r $pub ) {
+        open my $fh, '<', $pub or return '';
+        my $line = <$fh> // '';
+        close $fh;
+        $line =~ s/\A\s+|\s+\z//g;
+        return $line;
+    }
+    return '' unless open my $fh, '-|', 'ssh-keygen', '-y', '-f', $path;
+    my $line = <$fh> // '';
+    close $fh;
+    $line =~ s/\A\s+|\s+\z//g;
+    return $line;
+}
+
+sub _ci_known_hosts_line {
+    my ( $self, $host, $port, $raw ) = @_;
+    return unless defined $raw;
+    $raw =~ s/\r//g;
+    $raw =~ s/\A\s+|\s+\z//g;
+    return if $raw eq '' || $raw =~ /\n/ || $raw =~ /\A#/;
+    my @tok = split /\s+/, $raw;
+    if ( @tok >= 3 && $tok[1] =~ /\A(?:ssh|ecdsa|sk-ssh|sk-ecdsa)-[\w-]+\z/ ) {
+        return join ' ', @tok[0, 1, 2];
+    }
+    if ( @tok >= 2 && $tok[0] =~ /\A(?:ssh|ecdsa|sk-ssh|sk-ecdsa)-[\w-]+\z/ ) {
+        my $entry_host = ( $port && $port != 22 ) ? "[$host]:$port" : $host;
+        return "$entry_host $tok[0] $tok[1]";
+    }
+    return;
+}
+
+sub _ci_fetch_host_key {
+    my ( $self, $host, $port ) = @_;
+    return unless defined $host && length $host;
+    $port = $self->_ci_sftp_port($port);
+    return unless open my $fh, '-|', 'ssh-keyscan', '-T', '10', '-p', $port, '-t', 'ed25519,ecdsa,rsa', $host;
+    my @lines;
+    while ( my $line = <$fh> ) {
+        my $norm = $self->_ci_known_hosts_line( $host, $port, $line );
+        push @lines, $norm if $norm;
+    }
+    close $fh;
+    for my $prefer ( 'ssh-ed25519', 'ecdsa-', 'ssh-rsa' ) {
+        for my $line (@lines) {
+            return $line if $line =~ /\Q$prefer\E/;
+        }
+    }
+    return $lines[0];
+}
+
+# One known_hosts line for this host and port. Accepts "ssh-ed25519 AAAA..."
+# or a full known_hosts entry. Returns a 0600 file path, or undef.
+sub _ci_pinned_known_hosts_file {
+    my ( $self, $host, $port, $raw ) = @_;
+    my $line = $self->_ci_known_hosts_line( $host, $port, $raw );
+    return unless $line;
+    my $old = umask 0077;
+    my ( $fh, $path ) = tempfile( 'ci-known-hosts-XXXX', TMPDIR => 1, UNLINK => 0 );
+    print $fh "$line\n";
+    close $fh;
+    chmod 0600, $path;
+    umask $old;
+    return $path;
+}
+
+sub _ci_sftp_put {
+    my ( $self, $log, $local_path, $filename ) = @_;
+    my $host     = $self->retrieve_data('host') // '';
+    my $username = $self->retrieve_data('username') // '';
+    my $password = $self->retrieve_data('password') // '';
+    my $port     = $self->_ci_sftp_port( $self->retrieve_data('sftp_port') );
+    my $identity = $self->retrieve_data('sftp_identity_file') // '';
+    my $host_key = $self->retrieve_data('sftp_host_key') // '';
+    $identity =~ s/\A\s+|\s+\z//g;
+    my $directory = $ENV{CirriusImpact_SFTP_DIR} || '';
+    my $have_key  = ( length $identity && -r $identity ) ? 1 : 0;
+    my $have_pw   = length($password) ? 1 : 0;
+
+    unless ( length $host && length $username && ( $have_pw || $have_key ) ) {
+        $log->warn('CI - SFTP skipped: host, username, and a password or readable private key are required');
+        return 0;
+    }
+    my $known = $self->_ci_pinned_known_hosts_file( $host, $port, $host_key );
+    unless ($known) {
+        $log->error('CI - SFTP refused: pin the server host key on the configure page before uploading');
+        return 0;
+    }
+
+    my $ok = 0;
+    try {
+        my %opts = (
+            host => $host,
+            user => $username,
+            port => $port,
+            more => [
+                '-o', 'StrictHostKeyChecking=yes',
+                '-o', "UserKnownHostsFile=$known",
+            ],
+        );
+        $opts{password} = $password if $have_pw;
+        $opts{key_path} = $identity if $have_key;
+        my $sftp = Net::SFTP::Foreign->new(%opts);
+        $sftp->setcwd($directory) if $directory;
+        my $remote = ( $directory ? "$directory/" : '' ) . $filename;
+        $sftp->put( $local_path, $remote ) or die 'put failed: ' . $sftp->error;
+        $log->info("CI - SFTP PUT $remote");
+        $ok = 1;
+    } catch {
+        $log->warn("CI - SFTP FAILED: $_");
+    };
+    unlink $known if $known && -f $known;
+    return $ok;
+}
+
 sub before_send_messages {
     my ($self, $params) = @_;
 
@@ -2074,7 +2381,10 @@ sub before_send_messages {
 
     my $library_name = C4::Context->preference('LibraryName') // '';
     (my $libname_sane = $library_name) =~ s/ /_/g;
-    my $dir      = tempdir(CLEANUP => 0);
+    my $old_umask = umask 0077;
+    my $dir       = tempdir( CLEANUP => 1 );
+    umask $old_umask;
+    chmod 0700, $dir if -d $dir;
     my $ts       = strftime("%Y-%m-%dT%H-%M-%S", gmtime(time()));
     my $filename = "$ts-Notices-$libname_sane.csv";
     my $realpath = "$dir/$filename";
@@ -2089,10 +2399,8 @@ sub before_send_messages {
         filepath     => $realpath,
     };
 
-    # Create archive directory
-    if ($archive_dir && !-d $archive_dir) { 
-        make_path($archive_dir, { mode => 0755 }) or die "Failed to create archive directory: $archive_dir - $!"; 
-    }
+    # Archive holds patron notice rows. Keep the directory private to the Koha user.
+    $self->_ci_secure_directory($archive_dir) if $archive_dir;
 
     # Log4Perl example:
     # log4perl.logger.plugin.CirriusImpact = WARN, CIRRIUSIMPACT
@@ -2795,35 +3103,16 @@ for my $k (keys %$mf) {
 
     if ($archive_dir) {
         my $archive_path = $archive_dir . "/$filename";
-        write_file($archive_path, $csv_data);
+        $self->_ci_write_private_file( $archive_path, $csv_data );
         $log->info("CI - FILE WRITTEN TO $archive_path");
+        $self->_ci_prune_archive( $archive_dir, $log );
     }
 
     unless ($test_mode) {
-        write_file($realpath, $csv_data);
+        $self->_ci_write_private_file( $realpath, $csv_data );
         $log->info("CI - FILE WRITTEN TO $realpath");
-        my $host      = $self->retrieve_data('host');
-        my $username  = $self->retrieve_data('username');
-        my $password  = $self->retrieve_data('password');
-        my $directory = $ENV{CirriusImpact_SFTP_DIR} || '';
-        if ($host && $username && $password) {
-            try {
-                my %opts = (
-                    host     => $host,
-                    user     => $username,
-                    port     => 222,
-                    password => $password,
-                    more     => ['-o','StrictHostKeyChecking=accept-new']
-                );
-                my $sftp = Net::SFTP::Foreign->new(%opts);
-                $sftp->setcwd($directory) if $directory;
-                my $remote = ($directory ? "$directory/" : '') . $filename;
-                $sftp->put($realpath, $remote) or die "put failed: " . $sftp->error;
-                $log->info("CI - SFTP PUT $remote");
-            } catch {
-                $log->warn("CI - SFTP FAILED: $_");
-            };
-        }
+        $self->_ci_sftp_put( $log, $realpath, $filename );
+        unlink $realpath if -f $realpath;
     };
 
     logaction('CirriusImpact','DONE',               undef, undef, 'cron') if $is_cronjob;

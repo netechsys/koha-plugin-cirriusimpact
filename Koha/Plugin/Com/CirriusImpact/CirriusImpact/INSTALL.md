@@ -76,6 +76,16 @@ Click **Save**.
 
 Manual Connection fields remain if CirriusImpact directs you not to use Claim. Typical archive path: `/var/lib/koha/INSTANCE/CirriusImpact_archive`.
 
+#### SFTP host key
+
+The upload uses the pinned server host key. The port defaults to 222. If the host key is empty, plugin install and upgrade ask the configured server for its key and store it. A key that is already saved is left as it is. If that fetch fails, the upgrade still finishes and the upload waits until a host key is saved on Configure.
+
+If no private key path is saved, install and upgrade create an ed25519 key in a private directory and store the path. Configure shows the public key. Install that public key on the SFTP account before key login works. A saved password is still used. Leave the password field blank to keep the saved password.
+
+Archive copies of notice CSVs older than the retention window are deleted. The window defaults to 14 days and can be set from 1 to 365.
+
+The API user that reports notice status needs the Koha permission **Define notices** (`tools` / `edit_notices`).
+
 ### 4. Install Message Templates (Recommended)
 
 **From Configure (preferred):** After saving Branch services, use **Install notice templates** on the plugin Configure page (mode, services, languages, confirm). No SSH required.
@@ -369,7 +379,8 @@ Look for:
 
 **Solution:** Prefer **Claim / Re-claim** so Connection is filled from the Portal. Then verify:
 - Host, username, and password on the Configure → Connection section
-- Network path / firewall to the CirriusImpact SFTP endpoint (port provided by CirriusImpact)
+- A pinned host key. Install and upgrade fetch one when the field is empty. The upload stays blocked until a key is saved.
+- Network path / firewall to the CirriusImpact SFTP endpoint (port 222 unless changed)
 - That you Claimed the correct Library ID (Type 2: root only)
 
 ### No messages being processed

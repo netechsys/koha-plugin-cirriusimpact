@@ -55,9 +55,11 @@
       [% IF bootstrap_library_id %] for library <strong>[% bootstrap_library_id | html %]</strong>[% END %]
     </p>
     [% END %]
-    <form method="get" style="margin-bottom: 1.5em;">
-      <input type="hidden" name="class" value="[% CLASS %]"/>
-      <input type="hidden" name="method" value="[% METHOD %]"/>
+    <form method="post" style="margin-bottom: 1.5em;">
+      [% INCLUDE 'csrf-token.inc' %]
+      <input type="hidden" name="class" value="[% CLASS | html %]"/>
+      <input type="hidden" name="method" value="[% METHOD | html %]"/>
+      <input type="hidden" name="op" value="cud-claim"/>
       <input type="hidden" name="claim" value="1"/>
       <div class="form-group">
         <label>Bootstrap API URL</label>
@@ -76,19 +78,39 @@
     </form>
   </fieldset>
 
-  <form method="get" id="ci-save-form">
-    <input type="hidden" name="class" value="[% CLASS %]"/>
-    <input type="hidden" name="method" value="[% METHOD %]"/>
+  <form method="post" id="ci-save-form">
+    [% INCLUDE 'csrf-token.inc' %]
+    <input type="hidden" name="class" value="[% CLASS | html %]"/>
+    <input type="hidden" name="method" value="[% METHOD | html %]"/>
+    <input type="hidden" name="op" value="cud-save"/>
     <input type="hidden" name="save" value="1"/>
     <input type="hidden" name="bootstrap_api_url" value="[% bootstrap_api_url | html %]"/>
     <input type="hidden" name="bootstrap_library_id" value="[% bootstrap_library_id | html %]"/>
 
     <fieldset>
       <legend>Connection</legend>
-      <div class="form-group"><label>Host</label><input type="text" name="host" value="[% host %]" class="form-control"/></div>
-      <div class="form-group"><label>Username</label><input type="text" name="username" value="[% username %]" class="form-control"/></div>
-      <div class="form-group"><label>Password</label><input type="password" name="password" value="[% password %]" class="form-control"/></div>
-      <div class="form-group"><label>Archive dir</label><input type="text" name="archive_dir" value="[% archive_dir %]" class="form-control"/></div>
+      <div class="form-group"><label>Host</label><input type="text" name="host" value="[% host | html %]" class="form-control"/></div>
+      <div class="form-group"><label>Username</label><input type="text" name="username" value="[% username | html %]" class="form-control"/></div>
+      <div class="form-group"><label>Password</label>
+        <input type="password" name="password" value="" class="form-control" autocomplete="new-password"/>
+        <p class="hint">[% IF password_set %]A password is saved. Leave this blank to keep it.[% ELSE %]No password is saved.[% END %]</p>
+      </div>
+      <div class="form-group"><label>Port</label><input type="text" name="sftp_port" value="[% sftp_port | html %]" class="form-control"/></div>
+      <div class="form-group"><label>Host key</label>
+        <input type="text" name="sftp_host_key" value="[% sftp_host_key | html %]" class="form-control" autocomplete="off"/>
+        <p class="hint">Pinned server key, for example <code>ssh-ed25519 AAAA...</code>. Uploads are refused until this is set. The first key a server offers is not accepted automatically.</p>
+      </div>
+      <div class="form-group"><label>Private key path</label>
+        <input type="text" name="sftp_identity_file" value="[% sftp_identity_file | html %]" class="form-control"/>
+        <p class="hint">Optional path on this Koha server to an SSH private key. When it is readable, the upload uses it. A saved password is still sent when one exists. An upgrade creates this key when the path is empty.</p>
+        [% IF sftp_public_key %]
+        <p class="hint">Public key for the SFTP account: <code>[% sftp_public_key | html %]</code></p>
+        [% END %]
+      </div>
+      <div class="form-group"><label>Archive dir</label><input type="text" name="archive_dir" value="[% archive_dir | html %]" class="form-control"/></div>
+      <div class="form-group"><label>Keep archive files (days)</label><input type="text" name="archive_retention_days" value="[% archive_retention_days | html %]" class="form-control"/>
+        <p class="hint">Notice CSV copies in the archive directory are removed after this many days. The directory is limited to the Koha user.</p>
+      </div>
     </fieldset>
 
     <fieldset>
@@ -238,7 +260,7 @@
 
     <fieldset>
       <legend>JSON Section Order</legend>
-      <input type="text" name="section_order" value="[% section_order %]" class="form-control" form="ci-save-form"/>
+      <input type="text" name="section_order" value="[% section_order | html %]" class="form-control" form="ci-save-form"/>
       <p class="hint">
         Comma-separated sections. Available: <code>message_type</code>, <code>patron</code>, <code>items</code>, <code>call</code>, <code>sms</code>, <code>message</code>
       </p>
@@ -270,10 +292,12 @@
       [% IF install_templates_log %]
       <pre style="max-height: 16em; overflow: auto; background: #f7f7f7; border: 1px solid #ccc; padding: 0.75em; white-space: pre-wrap;">[% install_templates_log | html %]</pre>
       [% END %]
-      <form method="get" style="margin-bottom: 1em;" id="ci-install-templates-form"
+      <form method="post" style="margin-bottom: 1em;" id="ci-install-templates-form"
             onsubmit="return confirm('Install/overwrite CirriusImpact notice templates in Koha now?');">
-        <input type="hidden" name="class" value="[% CLASS %]"/>
-        <input type="hidden" name="method" value="[% METHOD %]"/>
+        [% INCLUDE 'csrf-token.inc' %]
+        <input type="hidden" name="class" value="[% CLASS | html %]"/>
+        <input type="hidden" name="method" value="[% METHOD | html %]"/>
+        <input type="hidden" name="op" value="cud-install-templates"/>
         <input type="hidden" name="install_templates" value="1"/>
 
         <div class="form-group">
@@ -383,10 +407,12 @@
         previous text, or deletes the SMS/phone row when that install created it.
         On system default, CI templates also deletes older <code>CODE-CI</code> sample rows.
       </p>
-      <form method="get" style="margin-bottom: 0.5em;" id="ci-remove-templates-form"
+      <form method="post" style="margin-bottom: 0.5em;" id="ci-remove-templates-form"
             onsubmit="return confirm('Remove/revert CirriusImpact notice templates now? This cannot be undone without a backup.');">
-        <input type="hidden" name="class" value="[% CLASS %]"/>
-        <input type="hidden" name="method" value="[% METHOD %]"/>
+        [% INCLUDE 'csrf-token.inc' %]
+        <input type="hidden" name="class" value="[% CLASS | html %]"/>
+        <input type="hidden" name="method" value="[% METHOD | html %]"/>
+        <input type="hidden" name="op" value="cud-remove-templates"/>
         <input type="hidden" name="remove_templates" value="1"/>
         <!-- Mirror mode/services/langs/branches from install form via JS before submit -->
         <div id="ci-remove-mirror-fields"></div>

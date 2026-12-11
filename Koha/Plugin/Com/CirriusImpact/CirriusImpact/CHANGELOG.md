@@ -1,3 +1,22 @@
+## 1.3.16 - 2026-12-11
+
+### SFTP keys are filled in on upgrade
+- **ADDED:** If the host key is empty, upgrade asks the configured SFTP server for its key and stores that key. Later uploads keep using the pinned key.
+- **ADDED:** If no private key path is saved, upgrade creates an ed25519 key in a private directory and stores the path. The configure page shows the matching public key. A saved password is still used.
+- **DOCS:** RELEASE_NOTES_v1.3.16, INSTALL, QUICKSTART, README, BYWATER_SUPPORTED_NOTICES.
+
+## 1.3.15 - 2026-12-11
+
+### Configuration and callback hardening
+- **SECURITY:** The status and content API routes require a logged-in API user with the Define notices permission (`tools` / `edit_notices`).
+- **SECURITY:** Configure forms submit with POST, a CSRF token, and an `op` value that starts with `cud-`. A GET request can no longer save, claim, install, or remove notices.
+- **SECURITY:** The SFTP password is not written back into the page. A blank password field keeps the saved password.
+- **SECURITY:** Template values on the configure page are escaped.
+- **SECURITY:** A hold callback id has to match the whole number. `hold: 12` no longer updates the notice for `hold: 123`.
+- **SECURITY:** If Koha encryption is unavailable, configuration is not stored in plaintext.
+- **SECURITY:** Notice CSV files are written in a private directory, the working copy is removed after the upload, and archive copies older than the retention window (14 days unless changed) are deleted.
+- **CHANGED:** SFTP no longer accepts a server host key on first use. Paste the host key on the configure page. An SSH private key path can be used together with the password. The port still defaults to 222.
+
 ## 1.3.14 - 2026-12-02
 
 ### Digest notices name two titles

@@ -17,6 +17,14 @@ use C4::Context;
 
 use Try::Tiny;
 
+# True when $content has "$label: $id" and $id is not a prefix of a longer number.
+# "hold: 12" must not match "hold: 123" or "hold: 1200".
+sub _content_has_exact_id {
+    my ( $content, $label, $id ) = @_;
+    return 0 unless defined $content && defined $label && defined $id;
+    return $content =~ /(?:^|\W)\Q$label\E:\s*\Q$id\E(?!\d)/;
+}
+
 sub _resolve_message_for_status_update {
     my ($id) = @_;
     return unless defined $id && $id =~ /^\d+$/;
@@ -25,28 +33,24 @@ sub _resolve_message_for_status_update {
     return $message if $message;
 
     # Hold CSV rows put reserve_id in RequestID; CirriusImpact may call back with that id.
+    # LIKE is only a candidate filter. The number has to end before the next digit.
     my $dbh = C4::Context->dbh;
     return unless $dbh;
 
-    for my $pattern (
-        "%hold: $id%",
-        "%hold:$id%",
-        "%reserve_id: $id%",
-        "%reserve_id:$id%",
-    ) {
+    for my $label (qw(hold reserve_id)) {
         my $sth = $dbh->prepare(q{
-            SELECT message_id
+            SELECT message_id, content
               FROM message_queue
              WHERE status IN ('pending', 'transmitted', 'inprogress')
-               AND content LIKE ?
+               AND (content LIKE ? OR content LIKE ?)
              ORDER BY message_id DESC
-             LIMIT 1
         });
-        $sth->execute($pattern);
-        my ($mid) = $sth->fetchrow_array;
-        next unless $mid;
-        $message = Koha::Notice::Messages->find($mid);
-        return $message if $message;
+        $sth->execute( "%$label: $id%", "%$label:$id%" );
+        while ( my ( $mid, $content ) = $sth->fetchrow_array ) {
+            next unless _content_has_exact_id( $content, $label, $id );
+            $message = Koha::Notice::Messages->find($mid);
+            return $message if $message;
+        }
     }
 
     return;
