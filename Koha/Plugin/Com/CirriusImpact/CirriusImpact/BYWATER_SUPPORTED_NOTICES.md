@@ -197,4 +197,4 @@ Please confirm:
 
 ---
 
-**Install package:** `koha-plugin-cirriusimpact-v1.3.16.kpz` from [GitHub releases](https://github.com/netechsys/koha-plugin-cirriusimpact/releases/tag/v1.3.16) or [GitLab releases](https://smsgit2.cgsis.com/tcr/koha-plugin-cirriusimpact/-/releases/v1.3.16)
+**Install package:** `koha-plugin-cirriusimpact-v1.3.16.kpz` from [GitHub releases](https://github.com/netechsys/koha-plugin-cirriusimpact/releases/tag/v1.3.16)
