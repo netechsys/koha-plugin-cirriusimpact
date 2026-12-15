@@ -2075,25 +2075,21 @@ sub _ci_archive_retention_days {
     return 14;
 }
 
+# Create the archive directory private to the Koha user. An existing directory
+# is left as it is: it may be one the administrator shares with something
+# else, and the CSV files in it are written 0600 anyway.
 sub _ci_secure_directory {
     my ( $self, $dir ) = @_;
     return unless defined $dir && length $dir;
-    my $old = umask 0077;
-    if ( !-d $dir ) {
-        make_path( $dir, { mode => 0700, chmod => 0700 } )
-          or die "Failed to create directory $dir: $!";
-    }
-    chmod 0700, $dir;
-    umask $old;
+    return 1 if -d $dir;
+    make_path( $dir, { mode => 0700 } ) or die "Failed to create directory $dir: $!";
     return 1;
 }
 
+# Notice CSVs hold patron names and phone numbers: readable by the Koha user only.
 sub _ci_write_private_file {
     my ( $self, $path, $data ) = @_;
-    my $old = umask 0077;
-    write_file( $path, $data );
-    chmod 0600, $path;
-    umask $old;
+    write_file( $path, { perms => 0600 }, $data );
     return 1;
 }
 
@@ -2253,10 +2249,7 @@ sub before_send_messages {
 
     my $library_name = C4::Context->preference('LibraryName') // '';
     (my $libname_sane = $library_name) =~ s/ /_/g;
-    my $old_umask = umask 0077;
-    my $dir       = tempdir( CLEANUP => 1 );
-    umask $old_umask;
-    chmod 0700, $dir if -d $dir;
+    my $dir      = tempdir( CLEANUP => 1 );    # created 0700 by File::Temp
     my $ts       = strftime("%Y-%m-%dT%H-%M-%S", gmtime(time()));
     my $filename = "$ts-Notices-$libname_sane.csv";
     my $realpath = "$dir/$filename";
