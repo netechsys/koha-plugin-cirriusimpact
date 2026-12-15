@@ -72,6 +72,11 @@ our $metadata = {
 our $instance = C4::Context->config('database'); $instance =~ s/koha_//;
 our $default_archive_dir = $ENV{CirriusImpact_ARCHIVE_PATH} || "/var/lib/koha/$instance/CirriusImpact_archive";
 
+# Logger for the documented log4perl category plugin.CirriusImpact.
+sub _ci_log {
+    return Koha::Logger->get( { interface => 'plugin', category => 'CirriusImpact', prefix => 0 } );
+}
+
 sub _ci_render_tt {
     my ($s, $vars) = @_;
     return '' unless defined $s && length $s;
@@ -1085,7 +1090,7 @@ sub upgrade {
 # hand-edited ones are listed on the Configure page for manual review.
 sub _ci_upgrade_message_templates {
     my ($self) = @_;
-    my $log = Koha::Logger->get({ interface => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     my $res = eval {
         require Koha::Plugin::Com::CirriusImpact::InstallMessageTemplates;
         Koha::Plugin::Com::CirriusImpact::InstallMessageTemplates::run_upgrade();
@@ -1131,7 +1136,7 @@ sub _ensure_message_status_values {
 
     my @required = qw(transmitted inprogress);
 
-    my $log = eval { Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 }) };
+    my $log = eval { $self->_ci_log };
 
     my $dbh = eval { C4::Context->dbh };
     unless ($dbh) {
@@ -1583,7 +1588,7 @@ sub _ci_apply_transport_fallback_text {
 sub _generate_csv_output {
     my ($self, $message_data) = @_;
     
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # HOLDDGST digest grouping: Group individual HOLDDGST messages by patron and transport
     $log->info("Starting HOLDDGST digest grouping with " . scalar @$message_data . " messages");
@@ -2170,8 +2175,7 @@ sub _ci_file_transport {
     try {
         $self->_ci_migrate_legacy_connection;
     } catch {
-        Koha::Logger->get( { interface => 'plugin', category => 'CirriusImpact', prefix => 0 } )
-          ->warn("CI - could not move the SFTP settings to a file transport: $_");
+        $self->_ci_log->warn("CI - could not move the SFTP settings to a file transport: $_");
     };
     return $self->_ci_selected_transport;
 }
@@ -2306,7 +2310,7 @@ sub before_send_messages {
     # log4perl.appender.CIRRIUSIMPACT.layout=PatternLayout
     # log4perl.appender.CIRRIUSIMPACT.layout.ConversionPattern=[%d] [%p] %m%n
     # log4perl.appender.CIRRIUSIMPACT.utf8=1
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     $log->info("Running CirriusImpact before_send_messages hook");
 
@@ -3275,7 +3279,7 @@ sub _render_notice_template {
     
     return '' unless $template;
     
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # Use Template Toolkit to render with Koha-compatible settings
     my $tt = Template->new({
@@ -3892,7 +3896,7 @@ sub _ci_overdue_title_for_patron {
 
 sub _ci_should_suppress_phone_for_odue {
     my ($self, $borrowernumber) = @_;
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     my $cfg = eval { $self->retrieve_data } || {};
     my $on  = 1;
@@ -3944,7 +3948,7 @@ sub _ci_should_suppress_phone_for_odue {
 # --- helper: backfill CHECKOUT identifiers ---
 sub _ci_backfill_checkout_identifiers {
     my ($self, $data) = @_;
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # Determine which sections actually exist (not just what transport says)
     # Check all possible transport sections
@@ -4076,7 +4080,7 @@ sub _ci_backfill_checkout_identifiers {
 # --- helper: backfill CHECKIN identifiers ---
 sub _ci_backfill_checkin_identifiers {
     my ($self, $data) = @_;
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # Determine which sections actually exist
     my @sections_to_check = ();
@@ -4344,7 +4348,7 @@ $ch->{title} = $title if (defined $title && $title ne '' && (!defined $ch->{titl
 
 sub _ci_backfill_odue_identifiers {
     my ($self, $data) = @_;
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # Determine which sections actually exist (not just what transport says)
     my @sections_to_check = ();
@@ -4587,7 +4591,7 @@ sub _ci_match_predue_upcoming_item {
 # --- helper: backfill PREDUE identifiers ---
 sub _ci_backfill_predue_identifiers {
     my ($self, $data) = @_;
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # Determine which sections actually exist (not just what transport says)
     # Check all possible transport sections
@@ -4732,7 +4736,7 @@ sub _ci_backfill_predue_identifiers {
 # --- helper: backfill additional message types ---
 sub _ci_backfill_additional_identifiers {
     my ($self, $data) = @_;
-    my $log = Koha::Logger->get({ interace => 'plugin', category => 'CirriusImpact', prefix => 0 });
+    my $log = $self->_ci_log;
     
     # Determine which sections actually exist (not just what transport says)
     # Check all possible transport sections
