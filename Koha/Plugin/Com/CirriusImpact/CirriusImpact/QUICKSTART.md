@@ -66,11 +66,11 @@ Use the one-time install token CirriusImpact gives you. Claim fills Connection (
 | **Library ID** | Portal library name (standalone, Type 1 consortia, or Type 2 **root**) |
 | **Install token** | One-time token from CirriusImpact |
 
-Click **Claim / Re-claim**. After success, **Connection** shows Host / Username / Password / Archive dir (you may edit, then Save).
+Click **Claim / Re-claim**. After success, the SFTP connection is saved as a Koha file transport (the selected **SFTP server**, or a new one named **CirriusImpact**) and selected under **Connection**. Edit it in **Administration → File transports**.
 
 **Type 2 members must not Claim** — only the root library claims on the shared Koha instance.
 
-Manual Connection fields remain available if CirriusImpact directs you not to use Claim.
+If CirriusImpact directs you not to use Claim, add an SFTP transport in **Administration → File transports** and select it as **SFTP server** on Configure.
 
 #### B. Branch services (replaces old Enable SMS / Phone checkboxes)
 
@@ -821,8 +821,8 @@ SMSSendDriver = 'US::CirriusImpact'
 
 **Check:**
 - Prefer **Claim / Re-claim** so Connection is filled from the Portal
-- Host / username / password on Configure → Connection
-- A pinned host key on Configure. Install and upgrade fetch one when it is empty. The upload stays blocked until a key is saved.
+- An SFTP server is selected on Configure → Connection
+- The transport's settings and last status in Administration → File transports
 - Network connectivity to the CirriusImpact SFTP endpoint (port 222 unless changed)
 - Correct Library ID (Type 2: root only)
 

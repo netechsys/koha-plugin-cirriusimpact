@@ -87,23 +87,17 @@
 
     <fieldset>
       <legend>Connection</legend>
-      <div class="form-group"><label>Host</label><input type="text" name="host" value="[% host | html %]" class="form-control"/></div>
-      <div class="form-group"><label>Username</label><input type="text" name="username" value="[% username | html %]" class="form-control"/></div>
-      <div class="form-group"><label>Password</label>
-        <input type="password" name="password" value="" class="form-control" autocomplete="new-password"/>
-        <p class="hint">[% IF password_set %]A password is saved. Leave this blank to keep it.[% ELSE %]No password is saved.[% END %]</p>
-      </div>
-      <div class="form-group"><label>Port</label><input type="text" name="sftp_port" value="[% sftp_port | html %]" class="form-control"/></div>
-      <div class="form-group"><label>Host key</label>
-        <input type="text" name="sftp_host_key" value="[% sftp_host_key | html %]" class="form-control" autocomplete="off"/>
-        <p class="hint">Pinned server key, for example <code>ssh-ed25519 AAAA...</code>. Uploads are refused until this is set. The first key a server offers is not accepted automatically.</p>
-      </div>
-      <div class="form-group"><label>Private key path</label>
-        <input type="text" name="sftp_identity_file" value="[% sftp_identity_file | html %]" class="form-control"/>
-        <p class="hint">Optional path on this Koha server to an SSH private key. When it is readable, the upload uses it. A saved password is still sent when one exists. An upgrade creates this key when the path is empty.</p>
-        [% IF sftp_public_key %]
-        <p class="hint">Public key for the SFTP account: <code>[% sftp_public_key | html %]</code></p>
+      <div class="form-group"><label for="ci-file-transport">SFTP server</label>
+        <select name="file_transport_id" id="ci-file-transport" class="form-control">
+          <option value="">None (do not upload)</option>
+          [% FOREACH transport IN sftp_transports %]
+          <option value="[% transport.id | html %]"[% IF transport.id == file_transport_id %] selected="selected"[% END %]>[% transport.name | html %] ([% transport.user_name | html %]@[% transport.host | html %]:[% transport.port | html %])</option>
+          [% END %]
+        </select>
+        [% IF file_transport_invalid %]
+        <div class="alert alert-warning">The saved file transport no longer exists or is not SFTP. Uploads are skipped until you choose one.</div>
         [% END %]
+        <p class="hint">Notice files are uploaded with a Koha file transport. Add or edit servers, keys and the upload directory in <a href="/cgi-bin/koha/admin/file_transports.pl">Administration &rsaquo; File transports</a>. Only SFTP transports are listed. Claiming an install token writes the connection into the selected server, or creates one named CirriusImpact.</p>
       </div>
       <div class="form-group"><label>Archive dir</label><input type="text" name="archive_dir" value="[% archive_dir | html %]" class="form-control"/></div>
       <div class="form-group"><label>Keep archive files (days)</label><input type="text" name="archive_retention_days" value="[% archive_retention_days | html %]" class="form-control"/>

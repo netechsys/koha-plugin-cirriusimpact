@@ -8,7 +8,7 @@ The CirriusImpact plugin integrates Koha's messaging system with CirriusImpact's
 
 ## Prerequisites
 
-- Koha 24.05 or higher
+- Koha 25.11 or higher (uploads go through Koha's File transports)
 - Perl modules (usually already installed with Koha):
   - SMS::Send
   - SMS::Send::Driver
@@ -51,7 +51,7 @@ Set the following system preferences in Koha:
 | **Library ID** | Portal library (standalone, Type 1, or Type 2 **root**) |
 | **Install token** | One-time token from CirriusImpact |
 
-Click **Claim / Re-claim**. Connection (Host / Username / Password / Archive dir) is filled from the Portal payload. You can still edit and **Save**.
+Click **Claim / Re-claim**. The SFTP host, username and password from the Portal are written into the selected SFTP server under **Administration → File transports**, or into a new transport named **CirriusImpact** when none is selected. Archive dir stays on Configure.
 
 Type 2 **members** must not Claim — only the root library on the shared Koha instance.
 
@@ -74,13 +74,13 @@ Notices for an unchecked branch/service are **not exported**; those SMS/phone `m
 
 Click **Save**.
 
-Manual Connection fields remain if CirriusImpact directs you not to use Claim. Typical archive path: `/var/lib/koha/INSTANCE/CirriusImpact_archive`.
+If CirriusImpact directs you not to use Claim, add the server yourself under **Administration → File transports** (transport **SFTP**, port 222 unless CirriusImpact says otherwise) and pick it as **SFTP server** on Configure. Typical archive path: `/var/lib/koha/INSTANCE/CirriusImpact_archive`.
 
-#### SFTP host key
+#### SFTP server (File transports)
 
-The upload uses the pinned server host key. The port defaults to 222. If the host key is empty, plugin install and upgrade ask the configured server for its key and store it. A key that is already saved is left as it is. If that fetch fails, the upgrade still finishes and the upload waits until a host key is saved on Configure.
+Notice files are uploaded with a Koha file transport. Host, port, username, password or SSH key, and the upload directory are all set under **Administration → File transports**, which also shows the result of the last connection test. Configure lists only **SFTP** transports: the files contain patron names and phone numbers, so plain FTP is not offered. With no transport selected, files are still written to the archive but not uploaded.
 
-If no private key path is saved, install and upgrade create an ed25519 key in a private directory and store the path. Configure shows the public key. Install that public key on the SFTP account before key login works. A saved password is still used. Leave the password field blank to keep the saved password.
+Upgrading from a version that kept the connection on Configure moves the saved host, username, password (or the private key file when there was no password) and port into a new **CirriusImpact** transport, selects it, and removes the old settings from the plugin. If `CirriusImpact_SFTP_DIR` was set, it becomes the transport's upload directory.
 
 Archive copies of notice CSVs older than the retention window are deleted. The window defaults to 14 days and can be set from 1 to 365.
 
@@ -378,8 +378,8 @@ Look for:
 ### Error: "SFTP FAILED"
 
 **Solution:** Prefer **Claim / Re-claim** so Connection is filled from the Portal. Then verify:
-- Host, username, and password on the Configure → Connection section
-- A pinned host key. Install and upgrade fetch one when the field is empty. The upload stays blocked until a key is saved.
+- An SFTP server is selected on Configure → Connection
+- That transport's host, port, username and password or key under Administration → File transports; its status there shows the last error
 - Network path / firewall to the CirriusImpact SFTP endpoint (port 222 unless changed)
 - That you Claimed the correct Library ID (Type 2: root only)
 
@@ -410,7 +410,7 @@ Optional environment variables for testing:
 - **CirriusImpact_TEST_MODE=1**: Don't delete/update messages (for testing)
 - **CirriusImpact_VERBOSE=1**: Enable verbose logging
 - **CirriusImpact_ARCHIVE_PATH**: Override archive directory path
-- **CirriusImpact_SFTP_DIR**: Override SFTP remote directory
+- **CirriusImpact_SFTP_DIR**: Read once, when an older configuration is moved to a file transport, as that transport's upload directory. Afterwards set the upload directory in Administration → File transports.
 
 ## File Locations
 
