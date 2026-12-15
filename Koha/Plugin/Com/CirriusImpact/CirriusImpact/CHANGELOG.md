@@ -1,3 +1,12 @@
+## Unreleased
+
+### Uploads use Koha file transports
+- **CHANGED:** Requires Koha 25.11. Notice files are uploaded through the SFTP file transport selected on Configure (Administration → File transports). Host, port, login and upload directory live on the transport.
+- **CHANGED:** Only SFTP transports can be selected. FTP would send patron names and phone numbers in clear.
+- **CHANGED:** Claim / Re-claim writes the Portal's SFTP host, username and password into the selected transport, or creates one named CirriusImpact.
+- **CHANGED:** The saved host, username, password (or private key file) and port move to a new CirriusImpact transport the first time the plugin needs them, and are then removed from the plugin's settings. `CirriusImpact_SFTP_DIR`, if set, becomes its upload directory.
+- **REMOVED:** The host key, private key path and port fields on Configure, and fetching the host key and creating a client key on install and upgrade.
+
 ## 1.3.16 - 2026-12-11
 
 ### SFTP keys are filled in on upgrade

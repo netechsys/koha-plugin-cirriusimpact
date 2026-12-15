@@ -151,7 +151,7 @@ For each notice to reach CirriusImpact:
 | Koha template | Must include **`CirriusImpact: yes`** in notice content |
 | Transports | SMS and/or phone templates as configured in Koha |
 | CSV fields | Plugin populates `notificationType`, `notificationLevel`, `kohaNotificationType`, `messageText`, `TxnID` (message_queue id), patron/item fields |
-| Delivery | CSV uploaded via plugin SFTP to the CirriusImpact service. From v1.3.16 the upload uses a pinned server host key. Install and upgrade store that key when it is empty, and create a client key when none is saved. The configure page shows the public key to install on the SFTP account. A saved password is still used. |
+| Delivery | CSV uploaded to the CirriusImpact service through the Koha SFTP file transport selected on Configure (Administration → File transports, Koha 25.11+). |
 | Status API | CirriusImpact calls Koha REST `POST /api/v1/contrib/cirriusimpact/message/{id}/status` with `sent`, `inprogress`, or `failed`. From v1.3.16 the Koha API user needs the Define notices permission (`tools` / `edit_notices`). A hold id in the callback has to match the whole number (`hold: 12` does not match `hold: 123`). |
 | ODUE phone suppression | Optional: skip voice ODUE when patron has SMS/email (plugin config) |
 

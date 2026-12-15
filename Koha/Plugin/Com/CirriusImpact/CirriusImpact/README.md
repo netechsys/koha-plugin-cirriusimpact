@@ -31,7 +31,7 @@ Integrates Koha with CirriusImpact for SMS and voice patron notices (CSV export 
 - Configure: **Claim** install token, Connection (SFTP), **Branch services** matrix (SMS / CIXL / Outbound), Type 1 & Type 2 consortia
 - Features: skip ODUE voice when SMS/email exists; include `messageText` in CSV
 - REST callbacks for notice status (`sent` / `inprogress` / `failed`) require Define notices (`tools` / `edit_notices`)
-- SFTP uses a pinned server host key. Install and upgrade fetch a missing host key and create a missing client key. A saved password is still used.
+- Uploads go through a Koha SFTP file transport (Administration → File transports, Koha 25.11+). Claim fills it in; older saved connections move to it on upgrade.
 - CLI template installer (`install_message_templates.pl`) and **Configure → Install notice templates** — choose CI templates or Library Existing, then system default or consortia branches. Remove / revert uses the same choices. `--consortia-content=ci-templates` writes the canned notices on consortia branches.
 
 ## Support
