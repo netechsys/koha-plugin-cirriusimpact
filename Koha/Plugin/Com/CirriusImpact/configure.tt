@@ -60,7 +60,6 @@
       <input type="hidden" name="class" value="[% CLASS | html %]"/>
       <input type="hidden" name="method" value="[% METHOD | html %]"/>
       <input type="hidden" name="op" value="cud-claim"/>
-      <input type="hidden" name="claim" value="1"/>
       <div class="form-group">
         <label>Bootstrap API URL</label>
         <input type="text" name="bootstrap_api_url" value="[% bootstrap_api_url | html %]" class="form-control"/>
@@ -83,7 +82,6 @@
     <input type="hidden" name="class" value="[% CLASS | html %]"/>
     <input type="hidden" name="method" value="[% METHOD | html %]"/>
     <input type="hidden" name="op" value="cud-save"/>
-    <input type="hidden" name="save" value="1"/>
     <input type="hidden" name="bootstrap_api_url" value="[% bootstrap_api_url | html %]"/>
     <input type="hidden" name="bootstrap_library_id" value="[% bootstrap_library_id | html %]"/>
 
@@ -298,7 +296,6 @@
         <input type="hidden" name="class" value="[% CLASS | html %]"/>
         <input type="hidden" name="method" value="[% METHOD | html %]"/>
         <input type="hidden" name="op" value="cud-install-templates"/>
-        <input type="hidden" name="install_templates" value="1"/>
 
         <div class="form-group">
           <label><strong>What to install</strong></label>
@@ -413,7 +410,6 @@
         <input type="hidden" name="class" value="[% CLASS | html %]"/>
         <input type="hidden" name="method" value="[% METHOD | html %]"/>
         <input type="hidden" name="op" value="cud-remove-templates"/>
-        <input type="hidden" name="remove_templates" value="1"/>
         <!-- Mirror mode/services/langs/branches from install form via JS before submit -->
         <div id="ci-remove-mirror-fields"></div>
         <div class="checkbox">

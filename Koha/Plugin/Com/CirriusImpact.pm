@@ -133,18 +133,15 @@ sub configure {
     my $claim_message;
     my $claim_error;
 
-    my $mutating = $cgi->param('claim')
-      || $cgi->param('save')
-      || $cgi->param('install_templates')
-      || $cgi->param('remove_templates');
-    if ( $mutating && !$self->_ci_mutating_request_ok($cgi) ) {
-        $claim_error = 'The form was not accepted. Reload the configuration page and submit it again.';
-    }
-    elsif ( $cgi->param('download_notice_review') ) {
+    # Koha::Middleware::CSRF only lets a cud- op through on a POST with a valid
+    # csrf_token, so dispatching on op is all the protection these actions need.
+    my $op = $cgi->param('op') // '';
+
+    if ( $cgi->param('download_notice_review') ) {
         $self->_ci_download_notice_review($cgi);
         return;
     }
-    elsif ( $cgi->param('claim') ) {
+    elsif ( $op eq 'cud-claim' ) {
         my ( $ok, $msg ) = $self->_ci_claim_bootstrap($cgi);
         if ($ok) {
             $claim_message = $msg;
@@ -152,7 +149,7 @@ sub configure {
             $claim_error = $msg;
         }
     }
-    elsif ( $cgi->param('install_templates') ) {
+    elsif ( $op eq 'cud-install-templates' ) {
         my ( $ok, $msg, $log ) = $self->_ci_configure_install_templates($cgi);
         my $template = $self->get_template({ file => 'configure.tt' });
         $template->param( $self->_ci_configure_template_params(
@@ -163,7 +160,7 @@ sub configure {
         $self->output_html($template->output());
         return;
     }
-    elsif ( $cgi->param('remove_templates') ) {
+    elsif ( $op eq 'cud-remove-templates' ) {
         my ( $ok, $msg, $log ) = $self->_ci_configure_remove_templates($cgi);
         my $template = $self->get_template({ file => 'configure.tt' });
         $template->param( $self->_ci_configure_template_params(
@@ -174,7 +171,7 @@ sub configure {
         $self->output_html($template->output());
         return;
     }
-    elsif ( $cgi->param('save') ) {
+    elsif ( $op eq 'cud-save' ) {
         $self->_ci_ensure_branch_services_migrated;
         my $consortia_mode = $self->retrieve_data('consortia_mode') // 'shared';
         my ( $branch_services, $enabled_branches, $branch_to_library, $member_services );
@@ -2092,25 +2089,6 @@ sub _generate_csv_output {
     }
     
     return join("\n", @csv_lines) . "\n";
-}
-
-# POST + op=cud-* + a Koha CSRF token. GET cannot change configuration.
-sub _ci_mutating_request_ok {
-    my ( $self, $cgi ) = @_;
-    my $method = uc( $cgi->request_method // 'GET' );
-    my $op     = scalar $cgi->param('op') // '';
-    return 0 unless $method eq 'POST' && $op =~ /\Acud-/;
-    my $token      = scalar $cgi->param('csrf_token');
-    my $session_id = $cgi->cookie('CGISESSID');
-    return 0 unless defined $token && length $token && defined $session_id && length $session_id;
-    my $ok = eval {
-        require Koha::Token;
-        Koha::Token->new->check_csrf({
-            session_id => $session_id,
-            token      => $token,
-        });
-    };
-    return $ok ? 1 : 0;
 }
 
 sub _ci_archive_retention_days {
