@@ -137,8 +137,7 @@ sub configure {
     my ($self, $args) = @_;
     my $cgi = $self->{'cgi'};
 
-    my $claim_message;
-    my $claim_error;
+    my ( $claim_message, $claim_error, $install_templates_log );
 
     # Koha::Middleware::CSRF only lets a cud- op through on a POST with a valid
     # csrf_token, so dispatching on op is all the protection these actions need.
@@ -150,33 +149,15 @@ sub configure {
     }
     elsif ( $op eq 'cud-claim' ) {
         my ( $ok, $msg ) = $self->_ci_claim_bootstrap($cgi);
-        if ($ok) {
-            $claim_message = $msg;
-        } else {
-            $claim_error = $msg;
-        }
+        ( $ok ? $claim_message : $claim_error ) = $msg;
     }
     elsif ( $op eq 'cud-install-templates' ) {
-        my ( $ok, $msg, $log ) = $self->_ci_configure_install_templates($cgi);
-        my $template = $self->get_template({ file => 'configure.tt' });
-        $template->param( $self->_ci_configure_template_params(
-            claim_message          => $ok ? $msg : undef,
-            claim_error            => $ok ? undef : $msg,
-            install_templates_log  => $log,
-        ) );
-        $self->output_html($template->output());
-        return;
+        ( my $ok, my $msg, $install_templates_log ) = $self->_ci_configure_install_templates($cgi);
+        ( $ok ? $claim_message : $claim_error ) = $msg;
     }
     elsif ( $op eq 'cud-remove-templates' ) {
-        my ( $ok, $msg, $log ) = $self->_ci_configure_remove_templates($cgi);
-        my $template = $self->get_template({ file => 'configure.tt' });
-        $template->param( $self->_ci_configure_template_params(
-            claim_message          => $ok ? $msg : undef,
-            claim_error            => $ok ? undef : $msg,
-            install_templates_log  => $log,
-        ) );
-        $self->output_html($template->output());
-        return;
+        ( my $ok, my $msg, $install_templates_log ) = $self->_ci_configure_remove_templates($cgi);
+        ( $ok ? $claim_message : $claim_error ) = $msg;
     }
     elsif ( $op eq 'cud-save' ) {
         $self->_ci_ensure_branch_services_migrated;
@@ -222,38 +203,29 @@ sub configure {
         if ( defined $member_services ) {
             $save{member_services} = $member_services;
         }
-        my $stored = eval { $self->store_data(\%save); 1 };
-        unless ($stored) {
-            my $err = $@ // 'Settings could not be saved.';
-            $err =~ s/\s+at\s+\S+\s+line\s+\d+\.?\s*$//;
-            my $template = $self->get_template({ file => 'configure.tt' });
-            $template->param( $self->_ci_configure_template_params(
-                claim_error => $err,
-            ) );
-            $self->output_html($template->output());
-            return;
+        if ( eval { $self->store_data(\%save); 1 } ) {
+            my ( $sync_ok, $sync_msg ) = $self->_ci_sync_branches_to_portal(
+                $enabled_branches, $branch_services, $branch_to_library, $member_services
+            );
+            if ($sync_ok) {
+                $self->go_home();
+                return;
+            }
+            $claim_message = 'Settings saved on this Koha server.';
+            $claim_error   = $sync_msg;
         }
-        my ( $sync_ok, $sync_msg ) = $self->_ci_sync_branches_to_portal(
-            $enabled_branches, $branch_services, $branch_to_library, $member_services
-        );
-        unless ($sync_ok) {
-            my $template = $self->get_template({ file => 'configure.tt' });
-            $template->param( $self->_ci_configure_template_params(
-                claim_message => 'Settings saved on this Koha server.',
-                claim_error   => $sync_msg,
-            ) );
-            $self->output_html($template->output());
-            return;
+        else {
+            $claim_error = $@ || 'Settings could not be saved.';
+            $claim_error =~ s/\s+at\s+\S+\s+line\s+\d+\.?\s*$//;
         }
-        $self->go_home();
-        return;
     }
 
     $self->_ci_ensure_branch_services_migrated;
     my $template = $self->get_template({ file => 'configure.tt' });
     $template->param( $self->_ci_configure_template_params(
-        claim_message => $claim_message,
-        claim_error   => $claim_error,
+        claim_message         => $claim_message,
+        claim_error           => $claim_error,
+        install_templates_log => $install_templates_log,
     ) );
     $self->output_html($template->output());
 }
