@@ -28,12 +28,9 @@ use Template;
 use base qw(Koha::Plugins::Base);
 
 use Koha::DateUtils qw(dt_from_string);
-# use Koha::Issues;
 
-use C4::Auth;
 use C4::Context;
 use C4::Log qw(logaction);
-use Koha::DateUtils qw(dt_from_string);
 
 use Data::Dumper;
 use DateTime;
@@ -46,6 +43,7 @@ use Koha::Encryption;
 use Koha::File::Transport;
 use Koha::File::Transports;
 use Koha::Logger;
+use JSON ();    # JSON->new->pretty for the action log; encode/decode come from Mojo::JSON
 use Mojo::JSON qw(encode_json decode_json);
 use POSIX;
 use Try::Tiny;
@@ -186,7 +184,6 @@ sub configure {
             enable_email                       => 0,
             enable_whatsapp                    => 0,
             include_messagetext                => $include_messagetext ? 1 : 0,
-            production_data                    => scalar $cgi,
             section_order                      => scalar $cgi->param('section_order') || 'message_type,patron,items,call,sms,message',
             enabled_branches                   => $enabled_branches,
             branch_services                    => $branch_services,
@@ -510,7 +507,6 @@ sub _ci_claim_bootstrap {
 
     my $now = POSIX::strftime( '%Y-%m-%d %H:%M:%S', gmtime() );
     my $consortia_mode = $data->{consortia_mode} // 'shared';
-    $consortia_mode = 'independent' if $consortia_mode eq 'independent';
     $consortia_mode = 'shared' unless $consortia_mode eq 'independent';
     my $include_messagetext = $data->{include_messagetext} ? 1 : 0;
     my %to_store = (
@@ -967,7 +963,6 @@ sub _ci_configure_template_params {
         enable_sms                         => $self->retrieve_data('enable_sms'),
         include_messagetext                => $self->_ci_include_messagetext_enabled,
         consortia_mode                     => $consortia_mode,
-        production_data                    => $self,
         section_order                      => $self->retrieve_data('section_order') || 'message_type,patron,items,call,sms,message',
         libraries                          => $self->_ci_libraries_for_configure,
         bootstrap_api_url                  => $self->_ci_public_bootstrap_url( $self->retrieve_data('bootstrap_api_url') ),
