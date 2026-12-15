@@ -2639,17 +2639,14 @@ $self->_ci_apply_transport_fallback_text(
                 # kohaNotificationType is the Koha letter code (moved to end)
                 kohaNotificationType => defined $msgt->{letter_code}        ? $msgt->{letter_code}        : '',
             );
-            
-            use Data::Dumper;
-            warn "CI SMS after merge: " . Dumper($data->{sms});
 
             while (my ($k,$v) = each %mf) {
                 # Replace undefined OR empty string values
                 $data->{sms}->{$k} = $v if (!defined $data->{sms}->{$k} || $data->{sms}->{$k} eq '');
             }
             
-            # Debug: Show SMS data after merge
-            warn "CI SMS FINAL: " . Dumper($data->{sms}) if $data->{sms};
+            # Holds patron names, numbers and message text: debug level only.
+            $log->debug( 'CI SMS after merge: ' . Dumper( $data->{sms} ) ) if $data->{sms} && $log->is_debug;
         }
 
         # ---- If WhatsApp YAML was used, move populated SMS struct under 'whatsapp' and remove 'sms' (strict)
@@ -2880,11 +2877,12 @@ for my $k (keys %$mf) {
     $data->{$target}->{$k} //= $mf->{$k};
 }
 
-                # Debug: Show all transport data after merge
-                use Data::Dumper;
-                warn "CI CALL/PHONE after merge: " . Dumper($data->{call}) if $data->{call};
-                warn "CI EMAIL after merge: " . Dumper($data->{email}) if $data->{email};
-                warn "CI WHATSAPP after merge: " . Dumper($data->{whatsapp}) if $data->{whatsapp};
+                # Holds patron names, numbers and message text: debug level only.
+                if ( $log->is_debug ) {
+                    for my $channel (qw(call email whatsapp)) {
+                        $log->debug( "CI \U$channel\E after merge: " . Dumper( $data->{$channel} ) ) if $data->{$channel};
+                    }
+                }
 
                 # Ensure all comm types are fully populated (title/branch/phone, etc.)
                 $self->_ci_postfill_all($data);
